@@ -1,44 +1,37 @@
 'use client';
 
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   Calendar,
   Clock,
-  Phone,
   MessageCircle,
-  MapPin,
-  ChevronRight,
-  Star,
   ShieldCheck,
-  Calculator,
   ChevronDown,
   ChevronUp,
   Check,
-  Sparkles,
-  Award,
   Send,
-  HelpCircle,
   Car,
-  FileCheck
+  Menu,
+  X,
+  AlertCircle,
 } from 'lucide-react';
 import {
   defaultDetailingConfig,
   carSizeOptions,
   detailingPackages,
   detailingFacilities,
-  detailingTestimonials,
   detailingFaqs,
-  CarSize
+  CarSize,
 } from '@/data/autoDetailingData';
 
 function formatRupiah(num: number): string {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
-    maximumFractionDigits: 0
+    maximumFractionDigits: 0,
   }).format(num);
 }
 
@@ -46,21 +39,23 @@ function AutoDetailingContent() {
   const searchParams = useSearchParams();
   const brandParam = searchParams.get('brand');
 
-  // Dynamic brand name based on URL query
   const brandName = useMemo(() => {
     if (!brandParam) return defaultDetailingConfig.defaultBrand;
     const clean = brandParam.trim();
-    if (clean.toLowerCase().includes('detailing') || clean.toLowerCase().includes('coating') || clean.toLowerCase().includes('auto')) {
+    if (
+      clean.toLowerCase().includes('detailing') ||
+      clean.toLowerCase().includes('coating') ||
+      clean.toLowerCase().includes('auto')
+    ) {
       return clean;
     }
     return `${clean} Auto Detailing`;
   }, [brandParam]);
 
-  // Selected Car Size (Default: Medium e.g. Innova / HR-V)
   const [selectedSize, setSelectedSize] = useState<CarSize>('medium');
-  const [expandedPackageId, setExpandedPackageId] = useState<string | null>(null);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Booking Form State
   const [formData, setFormData] = useState({
     ownerName: '',
     ownerPhone: '',
@@ -68,631 +63,355 @@ function AutoDetailingContent() {
     carSize: 'medium' as CarSize,
     selectedPackage: 'Nano Ceramic Coating 9H (Double Layer)',
     preferredDate: '',
-    notes: ''
+    notes: '',
   });
+  const [formError, setFormError] = useState('');
 
-  // FAQ Accordion State
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
-  // WhatsApp Handlers
   const handleConsultWa = (packageName?: string) => {
+    const sizeLabel = carSizeOptions.find((s) => s.id === selectedSize)?.name || selectedSize;
     const text = packageName
-      ? `Halo ${brandName}, saya mau tanya jadwal dan konsultasi untuk paket *${packageName}*. Boleh minta rinciannya?`
-      : `Halo ${brandName}, saya mau tanya jadwal kosong untuk pengerjaan auto detailing / coating mobil. Boleh dibantu?`;
-    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank');
+      ? `Halo ${brandName}, saya ingin bertanya jadwal dan rincian paket ${packageName} untuk ukuran mobil ${sizeLabel}.`
+      : `Halo ${brandName}, saya ingin bertanya ketersediaan slot auto detailing dan coating minggu ini.`;
+    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.ownerName || !formData.ownerPhone || !formData.carModel) return;
+    if (!formData.ownerName.trim() || !formData.ownerPhone.trim() || !formData.carModel.trim()) {
+      setFormError('Mohon isi nama pemilik, nomor WhatsApp aktif, dan tipe mobil Anda.');
+      return;
+    }
+    setFormError('');
 
     const sizeName = carSizeOptions.find((s) => s.id === formData.carSize)?.name || formData.carSize;
-
-    const message = `Halo ${brandName}, saya ingin booking slot detailing / coating mobil:\n\n` +
-      `👤 *Nama Pemilik:* ${formData.ownerName}\n` +
-      `📱 *No. WhatsApp:* ${formData.ownerPhone}\n` +
-      `🚗 *Mobil:* ${formData.carModel} (${sizeName})\n` +
-      `✨ *Paket Dipilih:* ${formData.selectedPackage}\n` +
-      `📅 *Rencana Tanggal Masuk:* ${formData.preferredDate || 'Menyesuaikan jadwal workshop'}\n` +
-      (formData.notes ? `📝 *Catatan/Kondisi Cat:* ${formData.notes}\n\n` : '\n') +
-      `Mohon info apakah ada slot pengerjaan yang tersedia ya mas/admin. Terima kasih!`;
-
-    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(message)}`, '_blank');
+    const message =
+      `Halo ${brandName}, saya ingin booking slot detailing / coating:\n\n` +
+      `Nama Pemilik: ${formData.ownerName}\n` +
+      `No. WhatsApp: ${formData.ownerPhone}\n` +
+      `Mobil: ${formData.carModel} (${sizeName})\n` +
+      `Paket: ${formData.selectedPackage}\n` +
+      `Rencana Tanggal Masuk: ${formData.preferredDate || 'Menyesuaikan jadwal workshop'}\n` +
+      (formData.notes ? `Catatan Kondisi Cat: ${formData.notes}\n` : '');
+    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
   };
 
+  const navItems = [
+    { label: 'Daftar Harga', href: '#paket' },
+    { label: 'Standar Workshop', href: '#fasilitas' },
+    { label: 'Tanya Jawab', href: '#faq' },
+    { label: 'Booking Slot', href: '#booking' },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-amber-400 selection:text-slate-950">
-      
-      {/* 1. TOP DEMO BANNER (STATIC, TIDAK STICKY AGAR LAYAR HP LEGA) */}
-      <div className="bg-slate-900 text-slate-300 px-4 py-2.5 text-xs border-b border-slate-800">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs">
-              Live Preview Khusus untuk <strong className="text-white">{brandName}</strong> oleh <strong>NARA Digital</strong>
-            </span>
-          </div>
+    <div className="min-h-screen bg-[#101214] text-[#F4F4F5] font-sans antialiased pb-24 sm:pb-0">
+      {/* Static Preview Banner */}
+      <div className="bg-[#0A0B0D] text-[#D4D4D8] px-4 py-2.5 text-xs border-b border-[#242830]">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+          <span>
+            Pratinjau Konsep Website untuk <strong className="text-white">{brandName}</strong> oleh{' '}
+            <Link href="/" className="text-[#E5A033] underline underline-offset-2 hover:text-white">
+              NARA Dev Studio
+            </Link>
+          </span>
           <a
-            href={`https://wa.me/6285602743489?text=Halo%20NARA%20Digital,%20saya%20tertarik%20konsultasi%20website%20untuk%20${encodeURIComponent(brandName)}`}
+            href={`https://wa.me/6285602743489?text=${encodeURIComponent(
+              `Halo NARA Dev, saya tertarik konsultasi website auto detailing untuk ${brandName}`
+            )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-amber-400 hover:text-white font-semibold text-[11px] underline underline-offset-2 transition-colors"
+            className="text-[#E5A033] hover:text-white font-semibold underline underline-offset-2"
           >
-            Konsultasi Website Resmi Workshop →
+            Pesan Website Seperti Ini
           </a>
         </div>
       </div>
 
-      {/* 2. MAIN HEADER (STICKY, MODERN SLEEK WORKSHOP) */}
-      <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 shadow-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-400 flex items-center justify-center text-slate-950 font-black shrink-0">
-              <Car className="w-5 h-5 stroke-[2.5]" />
+      {/* Navbar */}
+      <header className="sticky top-0 z-40 bg-[#101214]/95 backdrop-blur-md border-b border-[#242830]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
+          <a href="#top" className="flex items-center gap-3 min-h-[44px] min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[#E5A033] text-[#101214] flex items-center justify-center shrink-0">
+              <Car className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <span className="block font-black text-white text-sm sm:text-lg tracking-tight leading-tight truncate">
+              <span className="font-extrabold text-base sm:text-lg text-white block leading-tight truncate">
                 {brandName}
               </span>
-              <span className="block text-[11px] text-amber-400 font-semibold tracking-wide truncate">
-                Nano Ceramic Coating &amp; Auto Detailing Surabaya
+              <span className="text-xs text-[#A1A7B3] block truncate">
+                Paint Correction & Ceramic Coating
               </span>
             </div>
-          </div>
+          </a>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-300">
-            <a href="#paket" className="hover:text-amber-400 transition-colors">Paket &amp; Harga</a>
-            <a href="#kalkulator" className="hover:text-amber-400 transition-colors">Cek Ukuran Mobil</a>
-            <a href="#fasilitas" className="hover:text-amber-400 transition-colors">Standar Pengerjaan</a>
-            <a href="#testimoni" className="hover:text-amber-400 transition-colors">Hasil &amp; Ulasan</a>
-            <a href="#faq" className="hover:text-amber-400 transition-colors">FAQ</a>
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-[#C2C7D0]" aria-label="Navigasi Auto Detailing">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="whitespace-nowrap py-2 hover:text-[#E5A033] transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
             <a
               href="#booking"
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm transition-all shadow-md shadow-amber-400/20"
+              className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-[#E5A033] hover:bg-[#D48F22] text-[#101214] font-extrabold text-xs uppercase tracking-wider transition-colors whitespace-nowrap"
             >
-              <Calendar className="w-4 h-4" />
-              <span>Booking Slot</span>
+              Booking Slot
             </a>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="detailing-mobile-menu"
+              aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+              className="lg:hidden min-h-[44px] px-3.5 rounded-lg border border-[#323844] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <span>{mobileMenuOpen ? 'Tutup' : 'Menu'}</span>
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <div id="detailing-mobile-menu" className="lg:hidden bg-[#16191F] border-t border-[#242830] px-4 pt-3 pb-6 space-y-2 panel-enter">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[#F4F4F5] hover:bg-[#222730] flex items-center"
+              >
+                {item.label}
+              </a>
+            ))}
+            <a
+              href="#booking"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mt-2 min-h-[48px] w-full rounded-lg bg-[#E5A033] text-[#101214] font-extrabold text-sm flex items-center justify-center"
+            >
+              Booking Slot Workshop
+            </a>
+          </div>
+        )}
       </header>
 
-      {/* 3. HERO SECTION (DARK METALLIC, HIGH GLOSS AESTHETIC) */}
-      <section className="pt-8 pb-14 sm:pt-14 sm:pb-20 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            
-            {/* Left Column: Headline */}
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Workshop Auto Detailing &amp; Paint Protection Surabaya</span>
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white leading-tight tracking-tight">
-                Proteksi Cat Mobil Kilap Basah Maksimal &amp; Bergaransi Resmi
-              </h1>
-
-              <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-                Hilangkan baret halus (*swirl mark*), jamur bodi, dan cat kusam dengan teknik *multi-step paint correction*. Lindungi mobil kesayangan Anda dengan lapisan Nano Ceramic Coating berteknologi *super hydrophobic* tahan hingga 5 tahun.
+      {/* Hero Section */}
+      <section id="top" className="py-14 sm:py-20 lg:py-24 border-b border-[#242830]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <p className="text-sm font-bold text-[#E5A033]">
+                {defaultDetailingConfig.operatingHours}
               </p>
 
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-                <a
-                  href="#booking"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-amber-400/20 transition-all"
-                >
-                  <Calendar className="w-4 h-4" />
-                  <span>Reservasi Slot Pengerjaan</span>
-                </a>
+              <h1 className="text-[clamp(2rem,4.2vw,3.35rem)] font-extrabold tracking-[-0.025em] text-white leading-[1.14]">
+                Koreksi baret halus dan proteksi nano ceramic dalam ruang tertutup.
+              </h1>
+
+              <p className="text-base text-[#C2C7D0] leading-relaxed">
+                Mengembalikan kejernihan vernis cat mobil harian maupun koleksi Anda melalui 3-step paint correction dan lapisan coating bergaransi tertulis.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3.5 pt-2">
                 <a
                   href="#paket"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm sm:text-base border border-slate-700 transition-all"
+                  className="btn-interactive min-h-[48px] px-6 py-3.5 rounded-lg bg-[#E5A033] hover:bg-[#D48F22] text-[#101214] font-extrabold text-sm inline-flex items-center justify-center"
                 >
-                  <span>Lihat Paket &amp; Estimasi Biaya</span>
-                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                  Cek Harga Berdasarkan Ukuran Mobil
+                </a>
+                <a
+                  href="#booking"
+                  className="btn-interactive min-h-[48px] px-6 py-3.5 rounded-lg border border-[#424957] text-white hover:bg-[#1B1F27] font-bold text-sm inline-flex items-center justify-center gap-2"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Reservasi Jadwal</span>
                 </a>
               </div>
-
-              {/* 3 Poin Keunggulan Workshop */}
-              <div className="pt-4 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-400">
-                <div className="flex items-center gap-2">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400 shrink-0" />
-                  <span><strong className="text-white">Rating 4.9</strong> (1.700+ Ulasan)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Ruang Coating Bebas Debu (AC)</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FileCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Garansi Resmi Tertulis</span>
-                </div>
-              </div>
             </div>
 
-            {/* Right Column: Hero Image (No Overlapping Badges) */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl overflow-hidden border border-slate-800 shadow-2xl bg-slate-900 aspect-16/10 relative">
+            <div className="lg:col-span-6">
+              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#2A2F38]">
                 <Image
                   src={defaultDetailingConfig.heroImage}
-                  alt={`Studio Detailing ${brandName}`}
+                  alt="Mobil hitam mengilap di dalam studio auto detailing"
                   fill
-                  className="object-cover"
                   priority
+                  className="object-cover"
                 />
               </div>
-              <div className="mt-2.5 text-center text-[11px] text-slate-400">
-                Pengerjaan di dalam studio berpendingin ruangan dengan lampu inspeksi LED 360°.
-              </div>
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* 4. CAR SIZE SELECTOR (INTERACTIVE) */}
-      <section id="kalkulator" className="py-12 bg-slate-900/60 border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="text-center max-w-xl mx-auto mb-6 space-y-1">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-              Pilih Ukuran Kendaraan
-            </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-white">
-              Pilih Kategori Mobil Anda
+      {/* Car Size Pricing Selector */}
+      <section id="paket" className="py-16 sm:py-24 bg-[#14171C] border-b border-[#242830]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <p className="text-sm font-bold text-[#E5A033] mb-2">Transparansi Harga Paket</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-white">
+              Pilih ukuran mobil Anda untuk melihat harga pasti.
             </h2>
-            <p className="text-xs text-slate-400">
-              Harga paket detailing &amp; coating otomatis menyesuaikan ukuran bodi mobil Anda.
-            </p>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {carSizeOptions.map((opt) => {
-              const isSelected = selectedSize === opt.id;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-10" role="tablist" aria-label="Pilih ukuran mobil">
+            {carSizeOptions.map((size) => {
+              const active = selectedSize === size.id;
               return (
                 <button
-                  key={opt.id}
-                  onClick={() => setSelectedSize(opt.id)}
-                  className={`p-4 rounded-xl border text-left transition-all ${
-                    isSelected
-                      ? 'bg-amber-400/10 border-amber-400 text-white ring-1 ring-amber-400'
-                      : 'bg-slate-900/90 border-slate-800 text-slate-400 hover:border-slate-700'
+                  key={size.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setSelectedSize(size.id);
+                    setFormData((prev) => ({ ...prev, carSize: size.id }));
+                  }}
+                  className={`min-h-[76px] p-4 rounded-xl border text-left transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[#E5A033] bg-[#211D14] text-white'
+                      : 'border-[#2A2F38] bg-[#181B20] text-[#C2C7D0] hover:border-[#4A5262]'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className={`text-xs font-bold ${isSelected ? 'text-amber-400' : 'text-slate-300'}`}>
-                      {opt.name.split('(')[0]}
-                    </span>
-                    {isSelected && <Check className="w-4 h-4 text-amber-400" />}
-                  </div>
-                  <div className="text-[11px] text-slate-400 leading-relaxed">
-                    {opt.examples}
-                  </div>
+                  <span className={`block text-sm font-bold ${active ? 'text-[#E5A033]' : 'text-white'}`}>
+                    {size.name}
+                  </span>
+                  <span className="text-xs text-[#A1A7B3] block mt-1">{size.examples}</span>
                 </button>
               );
             })}
           </div>
-        </div>
-      </section>
 
-      {/* 5. PRICELIST PAKET DETAILING & COATING */}
-      <section id="paket" className="py-16 sm:py-20 bg-slate-950">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          
-          <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-              Paket Perawatan Cat
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-white">
-              Daftar Paket Detailing &amp; Coating
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Menampilkan tarif untuk ukuran mobil: <strong className="text-amber-400">{carSizeOptions.find((s) => s.id === selectedSize)?.name}</strong>
-            </p>
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {detailingPackages.map((pkg) => (
+              <article
+                key={pkg.id}
+                className={`rounded-2xl border p-6 sm:p-7 flex flex-col justify-between gap-6 ${
+                  pkg.popular
+                    ? 'border-[#E5A033] bg-[#181B20]'
+                    : 'border-[#2A2F38] bg-[#181B20]'
+                }`}
+              >
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-[#E5A033]">{pkg.warranty}</span>
+                    <span className="text-[#A1A7B3] inline-flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      {pkg.duration}
+                    </span>
+                  </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {detailingPackages.map((pkg) => {
-              const currentPrice = pkg.basePrice[selectedSize];
-              const isExpanded = expandedPackageId === pkg.id;
+                  <div>
+                    <h3 className="text-xl font-extrabold text-white">{pkg.name}</h3>
+                    <p className="text-sm text-[#C2C7D0] mt-2 leading-relaxed">{pkg.description}</p>
+                  </div>
 
-              return (
-                <div
-                  key={pkg.id}
-                  className={`rounded-2xl border p-5 flex flex-col justify-between transition-all ${
+                  <div className="py-4 border-y border-[#2A2F38]">
+                    <span className="text-xs text-[#A1A7B3] block">
+                      Harga untuk kategori {carSizeOptions.find((s) => s.id === selectedSize)?.name}:
+                    </span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-[#E5A033] tabular-nums">
+                      {formatRupiah(pkg.basePrice[selectedSize])}
+                    </span>
+                  </div>
+
+                  <ul className="space-y-2 text-sm text-[#D4D4D8]">
+                    {pkg.features.map((feat) => (
+                      <li key={feat} className="flex items-start gap-2.5">
+                        <Check className="w-4 h-4 text-[#E5A033] shrink-0 mt-0.5" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleConsultWa(pkg.name)}
+                  className={`min-h-[48px] w-full rounded-lg font-extrabold text-sm transition-colors cursor-pointer ${
                     pkg.popular
-                      ? 'bg-gradient-to-b from-slate-900 via-slate-900/90 to-slate-950 border-amber-400/80 shadow-xl shadow-amber-400/5 ring-1 ring-amber-400/30'
-                      : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                      ? 'bg-[#E5A033] hover:bg-[#D48F22] text-[#101214]'
+                      : 'border border-[#424957] text-white hover:border-[#E5A033] hover:text-[#E5A033]'
                   }`}
                 >
-                  <div className="space-y-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                        pkg.popular ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-amber-300'
-                      }`}>
-                        {pkg.badge || 'Paket Standar'}
-                      </span>
-                      <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {pkg.duration}
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="font-bold text-white text-base leading-snug">
-                        {pkg.name}
-                      </h3>
-                      <div className="text-xs text-amber-400 font-semibold mt-1">
-                        🛡️ {pkg.warranty}
-                      </div>
-                      <p className="text-xs text-slate-400 mt-2 leading-relaxed line-clamp-3">
-                        {pkg.description}
-                      </p>
-                    </div>
-
-                    {/* Price Box */}
-                    <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-                      <div className="text-[10px] text-slate-400 font-medium">Biaya untuk {selectedSize.toUpperCase()}:</div>
-                      <div className="text-xl font-black text-amber-400">
-                        {formatRupiah(currentPrice)}
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">Sudah termasuk pengerjaan &amp; garansi</div>
-                    </div>
-
-                    {/* Expandable Features */}
-                    <div>
-                      <button
-                        onClick={() => setExpandedPackageId(isExpanded ? null : pkg.id)}
-                        className="w-full flex items-center justify-between text-xs font-semibold text-amber-400 hover:text-amber-300 py-1"
-                      >
-                        <span>{isExpanded ? 'Tutup Rincian' : 'Lihat Item Pengerjaan'}</span>
-                        {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                      </button>
-
-                      {isExpanded && (
-                        <div className="pt-2 text-xs text-slate-300 border-t border-slate-800 space-y-1.5 animate-fade-in">
-                          {pkg.features.map((f, idx) => (
-                            <div key={idx} className="flex items-start gap-1.5 text-[11px]">
-                              <Check className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
-                              <span>{f}</span>
-                            </div>
-                          ))}
-                          <div className="pt-2 text-[10px] text-slate-400">
-                            <strong>Direkomendasikan untuk:</strong> {pkg.recommendedFor}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pt-4 mt-3 border-t border-slate-800">
-                    <button
-                      onClick={() => handleConsultWa(pkg.name)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>Konsultasi Paket Ini</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                  Booking Paket Ini via WhatsApp
+                </button>
+              </article>
+            ))}
           </div>
-
         </div>
       </section>
 
-      {/* 6. CRAFTSMANSHIP & COATING PROCESS */}
-      <section id="fasilitas" className="py-16 sm:py-20 bg-slate-900/50 border-y border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      {/* Workshop Standards */}
+      <section id="fasilitas" className="py-16 sm:py-20 bg-[#101214] border-b border-[#242830]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            
-            <div className="lg:col-span-5 order-2 lg:order-1">
-              <div className="rounded-2xl overflow-hidden border border-slate-800 shadow-xl aspect-4/3 relative bg-slate-900">
-                <Image
-                  src={defaultDetailingConfig.coatingImage}
-                  alt="Aplikasi Ceramic Coating Profesional"
-                  fill
-                  className="object-cover"
-                />
+            <div className="lg:col-span-6 space-y-6">
+              <div>
+                <p className="text-sm font-bold text-[#E5A033] mb-2">Standar Pengerjaan Workshop</p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-white">
+                  Ruang khusus bebas debu untuk hasil lapisan maksimal.
+                </h2>
               </div>
-            </div>
 
-            <div className="lg:col-span-7 order-1 lg:order-2 space-y-5">
-              <span className="text-xs font-bold text-amber-400 tracking-wider uppercase">
-                Standar Pengerjaan Workshop
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-white leading-snug">
-                Kami Tidak Hanya Sekadar Memoles, Kami Memulihkan &amp; Mengunci Kilap Cat Mobil Anda
-              </h2>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Setiap mobil dikerjakan dengan standar ruang tertutup bebas debu (*dust-free room*) ber-AC dan penyinaran heksagon LED untuk memastikan hasil akhir tanpa bekas baret mikro atau sisa obat poles.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                {detailingFacilities.map((fac, idx) => (
-                  <div key={idx} className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
-                    <div className="font-bold text-white text-xs sm:text-sm flex items-center gap-1.5">
-                      <Check className="w-4 h-4 text-amber-400 shrink-0" />
-                      {fac.title}
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed pl-5">
-                      {fac.desc}
-                    </p>
+              <div className="divide-y divide-[#242830] border-y border-[#242830]">
+                {detailingFacilities.map((fac) => (
+                  <div key={fac.title} className="py-4 space-y-1">
+                    <h3 className="text-base font-bold text-white">{fac.title}</h3>
+                    <p className="text-sm text-[#C2C7D0] leading-relaxed">{fac.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-          </div>
-        </div>
-      </section>
-
-      {/* 7. INTERIOR DETAILING SHOWCASE */}
-      <section className="py-16 sm:py-20 bg-slate-950">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            
-            <div className="lg:col-span-7 space-y-4">
-              <span className="text-xs font-bold text-amber-400 tracking-wider uppercase">
-                Kabin Bersih &amp; Segar
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-white leading-snug">
-                Pembersihan Total Interior: Bebas Noda Daki, Kuman &amp; Bau Apek
-              </h2>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Kabin mobil yang bersih bukan hanya soal kenyamanan, tetapi juga kesehatan seluruh keluarga. Kami membersihkan pori-pori jok kulit asli, karpet dasar, plafon kain, hingga sterilisasi sirkulasi AC dengan fogging antibakteri.
-              </p>
-
-              <div className="space-y-2 pt-2 text-xs text-slate-300">
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-amber-400" />
-                  <span>Jok kulit dirawat dengan *leather conditioner* khusus agar tidak pecah-pecah/retak.</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-amber-400" />
-                  <span>Ekstraksi basah karpet dasar dan jok kain fabric untuk mengangkat debu dalam.</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="w-4 h-4 text-amber-400" />
-                  <span>Fogging nano mist netralkan bau rokok, aroma makanan, dan jamur sirkulasi AC.</span>
-                </div>
+            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-[#2A2F38]">
+                <Image src={defaultDetailingConfig.coatingImage} alt="Proses aplikasi ceramic coating pada kap mobil" fill className="object-cover" />
               </div>
-
-              <div className="pt-2">
-                <button
-                  onClick={() => handleConsultWa('Interior Deep Detailing')}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold text-xs border border-slate-700 transition-all"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Konsultasi Paket Interior via WA</span>
-                </button>
+              <div className="relative aspect-[4/3] rounded-xl overflow-hidden border border-[#2A2F38]">
+                <Image src={defaultDetailingConfig.interiorImage} alt="Hasil pembersihan interior kulit mobil" fill className="object-cover" />
               </div>
             </div>
-
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl overflow-hidden border border-slate-800 shadow-xl aspect-4/3 relative bg-slate-900">
-                <Image
-                  src={defaultDetailingConfig.interiorImage}
-                  alt="Hasil Pembersihan Interior Mewah"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-            </div>
-
           </div>
         </div>
       </section>
 
-      {/* 8. FORMULIR BOOKING SLOT PENGERJAAN */}
-      <section id="booking" className="py-16 sm:py-20 bg-slate-900/60 border-t border-slate-800">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6">
-          
-          <div className="bg-slate-900 rounded-2xl border border-slate-800 shadow-xl p-6 sm:p-8 space-y-6">
-            <div className="space-y-1">
-              <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-                Reservasi Jadwal
-              </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-white">
-                Booking Slot Pengerjaan Mobil
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400">
-                Karena pengerjaan coating membutuhkan ketelitian tinggi, kami membatasi jumlah mobil yang masuk per hari demi hasil maksimal.
-              </p>
-            </div>
+      {/* FAQ */}
+      <section id="faq" className="py-16 sm:py-20 bg-[#14171C] border-b border-[#242830]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-white mb-8">
+            Pertanyaan Seputar Ceramic Coating & Detailing
+          </h2>
 
-            <form onSubmit={handleBookingSubmit} className="space-y-4">
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-300 uppercase">
-                  Nama Pemilik *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Hendrik Sanjaya"
-                  value={formData.ownerName}
-                  onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-white text-sm focus:border-amber-400 focus:outline-hidden"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-300 uppercase">
-                    No. WhatsApp Aktif *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="0812-xxxx-xxxx"
-                    value={formData.ownerPhone}
-                    onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-white text-sm focus:border-amber-400 focus:outline-hidden"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-300 uppercase">
-                    Merek &amp; Model Mobil *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Misal: Innova Zenix / Fortuner"
-                    value={formData.carModel}
-                    onChange={(e) => setFormData({ ...formData, carModel: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-white text-sm focus:border-amber-400 focus:outline-hidden"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-300 uppercase">
-                    Ukuran Mobil
-                  </label>
-                  <select
-                    value={formData.carSize}
-                    onChange={(e) => setFormData({ ...formData, carSize: e.target.value as CarSize })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-white text-sm"
-                  >
-                    {carSizeOptions.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="block text-xs font-bold text-slate-300 uppercase">
-                    Paket yang Diinginkan
-                  </label>
-                  <select
-                    value={formData.selectedPackage}
-                    onChange={(e) => setFormData({ ...formData, selectedPackage: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-white text-sm"
-                  >
-                    {detailingPackages.map((p) => (
-                      <option key={p.id} value={p.name}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-300 uppercase">
-                  Rencana Tanggal Masuk Workshop
-                </label>
-                <input
-                  type="date"
-                  value={formData.preferredDate}
-                  onChange={(e) => setFormData({ ...formData, preferredDate: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-white text-sm"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-xs font-bold text-slate-300 uppercase">
-                  Catatan / Keluhan Cat (Opsional)
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Contoh: Bodi banyak baret swirl halus bekas lap, dan kaca depan ada jamur air..."
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-lg border border-slate-700 bg-slate-950 text-white text-sm resize-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition-all flex items-center justify-center gap-2 shadow-md shadow-amber-400/20"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Kirim Booking ke WhatsApp Workshop</span>
-              </button>
-            </form>
-          </div>
-
-        </div>
-      </section>
-
-      {/* 9. TESTIMONI PELANGGAN */}
-      <section id="testimoni" className="py-14 sm:py-18 bg-slate-950 border-t border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          
-          <div className="text-center max-w-2xl mx-auto mb-10 space-y-1">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-              Ulasan Pelanggan
-            </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-white">
-              Kepuasan Pemilik Mobil di Surabaya
-            </h2>
-            <p className="text-slate-400 text-xs sm:text-sm">
-              Hasil nyata pengerjaan paint correction dan coating bergaransi resmi.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {detailingTestimonials.map((t, idx) => (
-              <div key={idx} className="p-4 rounded-xl border border-slate-800 bg-slate-900/70 space-y-2.5 flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-0.5">
-                    {[...Array(t.rating)].map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed italic">
-                    &ldquo;{t.comment}&rdquo;
-                  </p>
-                </div>
-                <div className="pt-2 border-t border-slate-800 text-xs">
-                  <div className="font-bold text-white">{t.name}</div>
-                  <div className="text-[11px] text-amber-400 font-semibold">{t.car}</div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{t.location} • {t.packageUsed}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-        </div>
-      </section>
-
-      {/* 10. FAQ */}
-      <section id="faq" className="py-14 sm:py-16 bg-slate-900/40 border-t border-slate-800">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          
-          <div className="text-center mb-8 space-y-1">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-              FAQ
-            </span>
-            <h2 className="text-xl sm:text-2xl font-bold text-white">
-              Pertanyaan yang Sering Diajukan
-            </h2>
-          </div>
-
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {detailingFaqs.map((faq, idx) => {
               const isOpen = openFaqIndex === idx;
               return (
-                <div key={idx} className="rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
+                <div key={faq.q} className="rounded-xl border border-[#2A2F38] bg-[#181B20] overflow-hidden">
                   <button
+                    type="button"
                     onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between p-4 text-left font-bold text-white text-xs sm:text-sm hover:bg-slate-800/60 transition-colors"
+                    aria-expanded={isOpen}
+                    className="w-full min-h-[56px] p-5 text-left flex items-center justify-between gap-4 font-bold text-sm text-white cursor-pointer"
                   >
                     <span>{faq.q}</span>
-                    {isOpen ? <ChevronUp className="w-4 h-4 text-amber-400 shrink-0" /> : <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />}
+                    {isOpen ? <ChevronUp className="w-4 h-4 text-[#E5A033] shrink-0" /> : <ChevronDown className="w-4 h-4 text-[#A1A7B3] shrink-0" />}
                   </button>
                   {isOpen && (
-                    <div className="px-4 pb-4 pt-1 text-xs text-slate-300 leading-relaxed border-t border-slate-800 bg-slate-950/40">
+                    <div className="px-5 pb-5 text-sm text-[#C2C7D0] leading-relaxed border-t border-[#242830] pt-3 panel-enter">
                       {faq.a}
                     </div>
                   )}
@@ -700,56 +419,145 @@ function AutoDetailingContent() {
               );
             })}
           </div>
-
         </div>
       </section>
 
-      {/* 11. ALAMAT & KONTAK WORKSHOP */}
-      <section className="py-12 bg-slate-950 border-t border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="p-6 sm:p-8 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="space-y-1.5 text-center md:text-left">
-              <div className="text-xs font-bold text-amber-400 uppercase flex items-center justify-center md:justify-start gap-1">
-                <MapPin className="w-3.5 h-3.5" /> Lokasi Workshop
+      {/* Booking Form */}
+      <section id="booking" className="py-16 sm:py-20 bg-[#101214]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 space-y-2">
+            <p className="text-sm font-bold text-[#E5A033]">Reservasi Workshop</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-white">
+              Amankan Slot Pengerjaan Mobil Anda
+            </h2>
+          </div>
+
+          <form onSubmit={handleBookingSubmit} noValidate className="rounded-2xl border border-[#2A2F38] bg-[#181B20] p-6 sm:p-8 space-y-4">
+            {formError && (
+              <div role="alert" className="p-3.5 rounded-lg bg-[#2B1414] border border-[#EF4444] text-[#FECACA] text-sm flex items-start gap-2.5">
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <span>{formError}</span>
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-white">
-                Kunjungi Workshop {brandName} di Surabaya
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400">
-                {defaultDetailingConfig.address} • {defaultDetailingConfig.operatingHours}
-              </p>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="a-name" className="block text-xs font-bold text-[#E4E4E7] mb-1.5">
+                  Nama Pemilik *
+                </label>
+                <input
+                  id="a-name"
+                  type="text"
+                  required
+                  placeholder="Nama lengkap Anda"
+                  value={formData.ownerName}
+                  onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#3B4252] bg-[#101214] text-sm text-white placeholder:text-[#7F8796]"
+                />
+              </div>
+              <div>
+                <label htmlFor="a-phone" className="block text-xs font-bold text-[#E4E4E7] mb-1.5">
+                  Nomor WhatsApp Aktif *
+                </label>
+                <input
+                  id="a-phone"
+                  type="tel"
+                  required
+                  placeholder="08xxxxxxxxxx"
+                  value={formData.ownerPhone}
+                  onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#3B4252] bg-[#101214] text-sm text-white placeholder:text-[#7F8796]"
+                />
+              </div>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                onClick={() => handleConsultWa()}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-md shadow-amber-400/20"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Konsultasi WhatsApp</span>
-              </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="a-car" className="block text-xs font-bold text-[#E4E4E7] mb-1.5">
+                  Tipe & Warna Mobil *
+                </label>
+                <input
+                  id="a-car"
+                  type="text"
+                  required
+                  placeholder="Contoh: Innova Zenix Hitam 2024"
+                  value={formData.carModel}
+                  onChange={(e) => setFormData({ ...formData, carModel: e.target.value })}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#3B4252] bg-[#101214] text-sm text-white placeholder:text-[#7F8796]"
+                />
+              </div>
+              <div>
+                <label htmlFor="a-pkg" className="block text-xs font-bold text-[#E4E4E7] mb-1.5">
+                  Paket yang Dipilih
+                </label>
+                <select
+                  id="a-pkg"
+                  value={formData.selectedPackage}
+                  onChange={(e) => setFormData({ ...formData, selectedPackage: e.target.value })}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#3B4252] bg-[#101214] text-sm text-white"
+                >
+                  {detailingPackages.map((p) => (
+                    <option key={p.id} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
+
+            <div>
+              <label htmlFor="a-notes" className="block text-xs font-bold text-[#E4E4E7] mb-1.5">
+                Catatan Kondisi Cat (Opsional)
+              </label>
+              <textarea
+                id="a-notes"
+                rows={3}
+                placeholder="Contoh: banyak jamur kaca dan baret halus di pintu kanan..."
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#3B4252] bg-[#101214] text-sm text-white placeholder:text-[#7F8796]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn-interactive min-h-[48px] w-full rounded-lg bg-[#E5A033] hover:bg-[#D48F22] text-[#101214] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>Kirim Permintaan Slot via WhatsApp</span>
+            </button>
+          </form>
         </div>
       </section>
 
-      {/* 12. FOOTER */}
-      <footer className="bg-slate-950 text-slate-400 py-10 text-xs border-t border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      {/* Footer */}
+      <footer className="bg-[#0A0B0D] text-[#A1A7B3] py-10 border-t border-[#242830] text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <strong className="text-white block font-bold text-sm mb-0.5">{brandName}</strong>
-            <span className="text-slate-400 text-[11px]">Nano Ceramic Coating &amp; Auto Detailing Surabaya</span>
+            <strong className="text-white text-sm block">{brandName}</strong>
+            <span>Halaman pratinjau konsep website auto detailing oleh NARA Dev Studio.</span>
           </div>
-
-          <div className="text-[11px] text-slate-400">
-            Interactive Web Demo by{' '}
-            <Link href="/" className="underline text-amber-400 hover:text-white">
-              NARA Digital Studio Surabaya
-            </Link>
-          </div>
+          <Link href="/" className="text-[#E5A033] hover:text-white font-semibold underline underline-offset-4">
+            Kembali ke NARA Dev Studio
+          </Link>
         </div>
       </footer>
 
+      {/* Mobile Sticky Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#14171C] border-t border-[#2A2F38] p-3 sm:hidden flex items-center justify-between gap-3">
+        <div className="pl-1">
+          <span className="text-[11px] text-[#A1A7B3] block">Slot Workshop</span>
+          <span className="text-xs font-bold text-[#E5A033]">Cek Jadwal Kosong</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => handleConsultWa()}
+          className="min-h-[44px] flex-1 px-4 rounded-lg bg-[#E5A033] text-[#101214] font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <MessageCircle className="w-4 h-4" />
+          <span>Chat WhatsApp</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -758,11 +566,8 @@ export default function AutoDetailingDemoPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-          <div className="text-center space-y-2">
-            <div className="w-8 h-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin mx-auto" />
-            <div className="text-xs text-slate-400 font-medium">Memuat Demo Auto Detailing...</div>
-          </div>
+        <div className="min-h-screen bg-[#101214] flex items-center justify-center text-white text-sm font-medium">
+          Memuat pratinjau auto detailing...
         </div>
       }
     >

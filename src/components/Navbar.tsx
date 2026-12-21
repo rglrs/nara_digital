@@ -2,8 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Menu, X, Sun, Moon, ArrowRight } from 'lucide-react';
-import { studioConfig } from '@/data/studioConfig';
+import { Menu, X, Sun, Moon } from 'lucide-react';
+
+const navLinks = [
+  { name: 'Layanan', href: '#services' },
+  { name: 'Solusi UMKM', href: '#solutions' },
+  { name: 'Proyek', href: '#projects' },
+  { name: 'Testimoni', href: '#testimonials' },
+  { name: 'Cara Kerja', href: '#process' },
+  { name: 'Tentang', href: '#about' },
+];
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -12,165 +20,161 @@ export default function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 16);
     };
-
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   useEffect(() => {
-    // Initial theme detection
-    const savedTheme = localStorage.getItem('nara-theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-      setIsDarkMode(true);
-      document.documentElement.classList.add('dark');
-    } else {
-      setIsDarkMode(false);
-      document.documentElement.classList.remove('dark');
-    }
+    setIsDarkMode(document.documentElement.classList.contains('dark'));
   }, []);
 
-  const toggleTheme = () => {
-    if (isDarkMode) {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('nara-theme', 'light');
-      setIsDarkMode(false);
-    } else {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('nara-theme', 'dark');
-      setIsDarkMode(true);
-    }
-  };
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
-  const navLinks = [
-    { name: 'Beranda', href: '#hero' },
-    { name: 'Layanan', href: '#services' },
-    { name: 'Solusi', href: '#solutions' },
-    { name: 'Proyek', href: '#projects' },
-    { name: 'Testimoni', href: '#testimonials' },
-    { name: 'Cara Kerja', href: '#process' },
-    { name: 'Tentang', href: '#about' },
-    { name: 'Kontak', href: '#contact' },
-  ];
+  const toggleTheme = () => {
+    const nextDark = !isDarkMode;
+    document.documentElement.classList.toggle('dark', nextDark);
+    localStorage.setItem('nara-theme', nextDark ? 'dark' : 'light');
+    setIsDarkMode(nextDark);
+  };
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-200 ${
-        isScrolled
-          ? 'py-3 studio-glass border-b border-[var(--border-subtle)] shadow-xs'
-          : 'py-5 bg-transparent'
+      className={`fixed top-0 left-0 right-0 z-40 transition-colors duration-200 ${
+        isScrolled || mobileMenuOpen
+          ? 'studio-nav-glass border-b border-[var(--border-subtle)]'
+          : 'bg-transparent border-b border-transparent'
       }`}
     >
+      <div className="h-[2px] w-full bg-transparent overflow-hidden" aria-hidden="true">
+        <div className="h-full scroll-progress-bar" />
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Brand Logo */}
+        <div className="h-16 sm:h-20 flex items-center justify-between gap-4">
           <a
             href="#hero"
-            className="flex items-center gap-2 group transition-transform focus:outline-hidden"
-            aria-label="NARA Dev Digital Product Studio - Ke Halaman Utama"
+            className="inline-flex items-center min-h-[44px] py-1 shrink-0"
+            aria-label="NARA Dev Digital Product Studio, kembali ke atas"
           >
-            {/* Logo untuk Light Mode (huruf & ikon gelap) */}
             <Image
               src="/images/LogoNara1.png"
               alt="NARA Dev Digital Product Studio"
-              width={185}
-              height={38}
-              className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-[1.02] logo-theme-light"
+              width={180}
+              height={36}
+              className="h-7 sm:h-8 w-auto object-contain logo-theme-light"
               priority
             />
-            {/* Logo untuk Dark Mode (huruf & ikon putih terang) */}
             <Image
               src="/images/LogoNara1-dark.png"
               alt="NARA Dev Digital Product Studio"
-              width={185}
-              height={38}
-              className="h-8 sm:h-9 w-auto object-contain transition-transform group-hover:scale-[1.02] logo-theme-dark"
+              width={180}
+              height={36}
+              className="h-7 sm:h-8 w-auto object-contain logo-theme-dark"
               priority
             />
           </a>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-7" aria-label="Navigasi Utama">
+          <nav className="hidden lg:flex items-center gap-7" aria-label="Navigasi Utama">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
-                className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors hover:-translate-y-0.5"
+                className="relative py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap transition-colors after:content-[''] after:absolute after:bottom-1 after:left-0 after:w-0 after:h-[2px] after:bg-[var(--accent)] hover:after:w-full after:transition-all after:duration-200"
               >
                 {link.name}
               </a>
             ))}
           </nav>
 
-          {/* Right Action & Theme Toggle */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
+              aria-pressed={isDarkMode}
               aria-label={isDarkMode ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
-              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] inline-flex items-center justify-center gap-2 text-xs font-semibold transition-colors cursor-pointer"
             >
-              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              {isDarkMode ? (
+                <>
+                  <Sun className="w-4 h-4 text-[var(--accent)]" />
+                  <span>Terang</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-4 h-4" />
+                  <span>Gelap</span>
+                </>
+              )}
             </button>
 
             <a
               href="#contact"
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--text-primary)] text-[var(--bg-primary)] hover:opacity-95 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.98] transition-all cursor-pointer group"
+              className="btn-interactive min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] whitespace-nowrap"
             >
-              <span>Mulai Project</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              Diskusi Proyek
             </a>
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 lg:hidden">
             <button
               type="button"
               onClick={toggleTheme}
+              aria-pressed={isDarkMode}
               aria-label={isDarkMode ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
-              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-subtle)] transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              className="min-w-[44px] min-h-[44px] rounded-lg text-[var(--text-primary)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] inline-flex items-center justify-center transition-colors cursor-pointer"
             >
-              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              {isDarkMode ? <Sun className="w-4 h-4 text-[var(--accent)]" /> : <Moon className="w-4 h-4" />}
             </button>
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Tutup navigasi' : 'Buka navigasi'}
-              className="p-2 rounded-lg text-[var(--text-primary)] border border-[var(--border-subtle)] hover:bg-[var(--bg-surface-elevated)] transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              aria-controls="mobile-nav-drawer"
+              aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+              className="min-h-[44px] px-3.5 rounded-lg text-sm font-semibold text-[var(--text-primary)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <span>{mobileMenuOpen ? 'Tutup' : 'Menu'}</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden studio-glass border-b border-[var(--border-subtle)] px-4 pt-3 pb-6 space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
+        <div
+          id="mobile-nav-drawer"
+          className="lg:hidden bg-[var(--bg-primary)] border-t border-[var(--border-subtle)] px-4 pt-3 pb-6 space-y-3 panel-enter"
+        >
           <nav className="flex flex-col space-y-1" aria-label="Navigasi Seluler">
             {navLinks.map((link) => (
               <a
                 key={link.name}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-md text-base font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] transition-colors"
+                className="min-h-[44px] px-3 py-2.5 rounded-lg text-base font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] flex items-center transition-colors"
               >
                 {link.name}
               </a>
             ))}
           </nav>
-          <div className="pt-2 border-t border-[var(--border-subtle)]">
+          <div className="pt-3 border-t border-[var(--border-subtle)]">
             <a
               href="#contact"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold bg-[var(--text-primary)] text-[var(--bg-primary)] hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all cursor-pointer group"
+              className="min-h-[48px] w-full flex items-center justify-center px-5 py-3 rounded-lg text-sm font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] transition-colors"
             >
-              <span>Mulai Project</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              Diskusi Proyek Sekarang
             </a>
           </div>
         </div>

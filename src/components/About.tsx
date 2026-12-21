@@ -1,76 +1,60 @@
 import React from 'react';
 import { studioConfig } from '@/data/studioConfig';
-import { Code, Compass } from 'lucide-react';
 
 export default function About() {
   return (
     <section
       id="about"
-      className="py-24 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]"
+      className="py-20 sm:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
       aria-label="Tentang NARA Dev Digital Product Studio"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Left Column: Narrative */}
-          <div className="lg:col-span-7 space-y-6 reveal">
-            <div className="text-xs font-bold tracking-wider text-[var(--accent)] uppercase">
-              TENTANG NARA DEV
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-              Tim kecil, solusi yang dibuat dengan serius.
-            </h2>
-            <div className="space-y-4 text-base text-[var(--text-secondary)] leading-relaxed">
-              <p>
-                NARA Dev adalah digital product studio yang berfokus pada pembangunan solusi digital praktis untuk bisnis dan organisasi.
-              </p>
-              <p>
-                Kami menggabungkan product thinking, desain, dan software development untuk mengubah kebutuhan nyata menjadi website, business systems, dan digital products yang dapat digunakan dan dikembangkan.
-              </p>
-            </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        <div className="lg:col-span-6 space-y-5 reveal-slide">
+          <p className="text-sm font-semibold text-[var(--accent)]">
+            Tentang NARA Dev
+          </p>
+          <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.16]">
+            Tim kecil dari Surabaya yang mengerjakan setiap proyek secara langsung.
+          </h2>
+          <div className="space-y-4 text-sm sm:text-base text-[var(--text-secondary)] leading-[1.7]">
+            <p>
+              NARA Dev adalah studio produk digital yang fokus membantu UMKM, bisnis jasa, dan lembaga membangun website yang meyakinkan serta sistem kerja yang tertata.
+            </p>
+            <p>
+              Karena dikerjakan langsung oleh tim inti tanpa lapisan perantara, diskusi kebutuhan menjadi lebih cepat, keputusan teknis lebih jernih, dan hasil akhirnya benar-benar sesuai konteks usaha Anda.
+            </p>
+          </div>
+        </div>
 
-            <div className="pt-2 border-t border-[var(--border-subtle)] grid grid-cols-2 gap-4 text-xs">
-              <div className="p-3.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                <div className="font-bold text-[var(--text-primary)]">Pendekatan Studio</div>
-                <div className="text-[var(--text-muted)] mt-0.5">Fokus pada penyelesaian kendala operasional, bukan sekadar menulis kode.</div>
-              </div>
-              <div className="p-3.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                <div className="font-bold text-[var(--text-primary)]">Kolaborasi Terarah</div>
-                <div className="text-[var(--text-muted)] mt-0.5">Komunikasi terstruktur langsung dengan pengembang solusi Anda.</div>
-              </div>
-            </div>
+        <div className="lg:col-span-6 space-y-4 reveal reveal-delay-100">
+          <div className="text-sm font-bold text-[var(--text-primary)]">
+            Tim Inti Pengembang
           </div>
 
-          {/* Right Column: Founder Cards (Minimal, professional, editable) */}
-          <div className="lg:col-span-5 space-y-4 reveal reveal-delay-200">
-            <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
-              Pengembang Inti
-            </div>
-
-            <div className="space-y-4">
-              {studioConfig.founders.map((founder, i) => (
+          <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+            {studioConfig.founders.map((founder) => (
+              <div key={founder.name} className="py-6 flex items-start gap-4 sm:gap-5">
                 <div
-                  key={i}
-                  className="p-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:-translate-y-1 hover:shadow-xs transition-all duration-200 flex items-start gap-4"
+                  className="w-12 h-12 rounded-xl bg-[var(--text-primary)] text-[var(--bg-primary)] font-extrabold text-sm flex items-center justify-center shrink-0"
+                  aria-hidden="true"
                 >
-                  <div className="w-11 h-11 rounded-full bg-[var(--accent-subtle)] border border-[var(--accent-border)] text-[var(--accent)] font-bold text-sm flex items-center justify-center shrink-0">
-                    {founder.initials}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-base font-bold text-[var(--text-primary)]">
-                        {founder.name}
-                      </h3>
-                      <span className="text-[11px] font-mono text-[var(--accent)] font-medium px-2 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)]">
-                        {founder.role}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed mt-2">
-                      {founder.bio}
-                    </p>
-                  </div>
+                  {founder.initials}
                 </div>
-              ))}
-            </div>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                      {founder.name}
+                    </h3>
+                    <span className="text-xs font-semibold text-[var(--accent)]">
+                      {founder.role}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    {founder.bio}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

@@ -1,90 +1,114 @@
-import React from 'react';
-import { servicesData } from '@/data/services';
-import { Globe, Database, Smartphone, Layout, Wrench } from 'lucide-react';
+'use client';
 
-const serviceIcons = [
-  <Globe key="web" className="w-5 h-5" />,
-  <Database key="db" className="w-5 h-5" />,
-  <Smartphone key="mob" className="w-5 h-5" />,
-  <Layout key="ui" className="w-5 h-5" />,
-  <Wrench key="maint" className="w-5 h-5" />,
-];
+import React, { useState } from 'react';
+import { servicesData } from '@/data/services';
+import { ChevronDown } from 'lucide-react';
 
 export default function Services() {
+  const [openNumber, setOpenNumber] = useState<string>(servicesData[0].number);
+
   return (
     <section
       id="services"
-      className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+      className="py-20 sm:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
       aria-label="Layanan Studio NARA"
     >
-      {/* Section Header */}
-      <div className="max-w-2xl mb-16 reveal">
-        <div className="text-xs font-bold tracking-wider text-[var(--accent)] uppercase mb-2">
-          LAYANAN KAMI
-        </div>
-        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">
-          Dari ide hingga produk digital siap pakai.
-        </h2>
-        <p className="mt-3 text-base text-[var(--text-secondary)] leading-relaxed">
-          Kami memadukan pemikiran produk, desain terarah, dan rekayasa perangkat lunak untuk menghasilkan solusi yang tepat sasaran bagi bisnis Anda.
-        </p>
-      </div>
-
-      {/* Services Grid (Varied Rhythm per Antislop RHYTHM 2) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {servicesData.map((service, index) => {
-          // Highlight the first two flagship services (Web Dev and Business Systems)
-          const isFlagship = index === 0 || index === 1;
-
-          return (
-            <div
-              key={service.number}
-              className={`p-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-300 hover:border-[var(--border-strong)] hover:-translate-y-1.5 hover:shadow-md group flex flex-col justify-between reveal reveal-delay-${(index % 3 + 1) * 100} ${
-                isFlagship ? 'md:col-span-1 lg:col-span-1 border-t-2 border-t-[var(--accent)]' : ''
-              }`}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+        {/* Left Sticky Column: Editorial Introduction */}
+        <div className="lg:col-span-4 lg:sticky lg:top-28 space-y-4 reveal-slide">
+          <p className="text-sm font-semibold text-[var(--accent)]">
+            Layanan NARA Dev
+          </p>
+          <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.16]">
+            Dari proses manual ke sistem yang siap dipakai tim.
+          </h2>
+          <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-[1.65]">
+            Kami tidak memaksakan satu paket untuk semua usaha. Pilih layanan yang paling mendesak bagi tahap bisnis Anda saat ini.
+          </p>
+          <div className="pt-2">
+            <a
+              href="#contact"
+              className="min-h-[44px] inline-flex items-center text-sm font-semibold text-[var(--accent)] hover:text-[var(--accent-hover)] underline underline-offset-4 transition-colors"
             >
-              <div>
-                {/* Header: Number & Minimal Icon */}
-                <div className="flex items-center justify-between mb-5">
-                  <span className="text-xs font-mono font-bold tracking-wider text-[var(--text-muted)] group-hover:text-[var(--accent)] transition-colors">
-                    {service.number}
-                  </span>
-                  <div className="w-9 h-9 rounded-lg bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] flex items-center justify-center border border-[var(--border-subtle)] group-hover:bg-[var(--accent-subtle)] group-hover:text-[var(--accent)] transition-colors">
-                    {serviceIcons[index]}
+              Tanyakan estimasi untuk usaha Anda
+            </a>
+          </div>
+        </div>
+
+        {/* Right Column: Interactive Numbered Studio Index (breaks card-grid monotony) */}
+        <div className="lg:col-span-8 border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] reveal">
+          {servicesData.map((service) => {
+            const isOpen = openNumber === service.number;
+            const panelId = `service-panel-${service.number}`;
+
+            return (
+              <div key={service.number} className="py-2">
+                <button
+                  type="button"
+                  onClick={() => setOpenNumber(isOpen ? '' : service.number)}
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  className="w-full min-h-[64px] py-4 text-left flex items-start sm:items-center justify-between gap-4 group cursor-pointer"
+                >
+                  <div className="flex items-baseline gap-4 sm:gap-6">
+                    <span
+                      className={`text-sm font-bold tabular-nums shrink-0 transition-colors ${
+                        isOpen ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      {service.number}
+                    </span>
+                    <div>
+                      <h3 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                        {service.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
+                        {service.tagline}
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                {/* Title & Tagline */}
-                <h3 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
-                  {service.title}
-                </h3>
-                <p className="text-xs font-medium text-[var(--accent)] mt-1">
-                  {service.tagline}
-                </p>
+                  <span
+                    className={`min-w-[36px] min-h-[36px] rounded-md border border-[var(--border-subtle)] inline-flex items-center justify-center shrink-0 transition-all duration-200 ${
+                      isOpen
+                        ? 'bg-[var(--accent)] text-[var(--accent-contrast)] border-[var(--accent)] rotate-180'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <ChevronDown className="w-4 h-4" />
+                  </span>
+                </button>
 
-                {/* Description */}
-                <p className="text-sm text-[var(--text-secondary)] leading-relaxed mt-3">
-                  {service.description}
-                </p>
+                {isOpen && (
+                  <div
+                    id={panelId}
+                    className="pl-8 sm:pl-12 pr-2 pb-6 space-y-4 panel-enter"
+                  >
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-2xl">
+                      {service.description}
+                    </p>
+                    <div className="pt-2">
+                      <div className="text-xs font-bold text-[var(--text-primary)] mb-2.5">
+                        Yang biasanya dikerjakan:
+                      </div>
+                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-[var(--text-secondary)]">
+                        {service.examples.map((ex) => (
+                          <li
+                            key={ex}
+                            className="px-3.5 py-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
+                          >
+                            {ex}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
               </div>
-
-              {/* Examples & Deliverables */}
-              <div className="mt-6 pt-5 border-t border-[var(--border-subtle)]">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2.5">
-                  Cakupan Layanan:
-                </div>
-                <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
-                  {service.examples.map((ex, i) => (
-                    <li key={i} className="flex items-center gap-2">
-                      <span className="text-[var(--text-muted)] font-mono select-none">-</span>
-                      <span>{ex}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </section>
   );

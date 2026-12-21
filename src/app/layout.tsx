@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 
-const inter = Inter({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
   variable: '--font-sans',
 });
@@ -13,21 +14,20 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://naradev.web.id';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'NARA Dev Digital Product Studio — Solusi Digital untuk Bisnis',
+    default: 'NARA Dev Digital Product Studio | Solusi Digital untuk Bisnis',
     template: '%s | NARA Dev Digital Product Studio',
   },
   description:
-    'NARA Dev Digital Product Studio membantu bisnis dan organisasi merancang dan membangun website profesional, business systems, ERP, dan aplikasi mobile yang scalable sesuai kebutuhan nyata.',
+    'NARA Dev Digital Product Studio membantu UMKM, bisnis, dan organisasi membangun website profesional, sistem operasional, ERP, dan aplikasi mobile sesuai kebutuhan nyata.',
   keywords: [
     'NARA Dev Digital Product Studio',
     'NARA Dev',
-    'Digital Product Studio Indonesia',
+    'Digital Product Studio Surabaya',
+    'Jasa Pembuatan Website UMKM',
     'Jasa Pembuatan Website Bisnis',
     'Pengembangan Sistem ERP Bisnis',
     'Pembuatan Aplikasi Mobile',
     'Software Development Studio',
-    'Custom Business Dashboard',
-    'Web Developer Indonesia',
   ],
   authors: [{ name: 'NARA Dev Digital Product Studio' }],
   creator: 'NARA Dev Digital Product Studio',
@@ -41,9 +41,9 @@ export const metadata: Metadata = {
     apple: '/images/IconNara.png',
   },
   openGraph: {
-    title: 'NARA Dev Digital Product Studio — Solusi Digital untuk Bisnis',
+    title: 'NARA Dev Digital Product Studio | Solusi Digital untuk Bisnis',
     description:
-      'Kami membantu bisnis mengubah proses manual, kebutuhan operasional, dan ide menjadi solusi digital yang sederhana, terstruktur, dan siap berkembang.',
+      'Kami membantu bisnis mengubah proses manual, kebutuhan operasional, dan ide menjadi solusi digital yang lebih sederhana, terstruktur, dan siap berkembang.',
     url: siteUrl,
     siteName: 'NARA Dev Digital Product Studio',
     images: [
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
         url: '/images/IconNara.png',
         width: 800,
         height: 800,
-        alt: 'NARA Dev Digital Product Studio Icon',
+        alt: 'NARA Dev Digital Product Studio',
       },
     ],
     type: 'website',
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'NARA Dev Digital Product Studio — Solusi Digital untuk Bisnis',
+    title: 'NARA Dev Digital Product Studio | Solusi Digital untuk Bisnis',
     description:
       'Solusi digital, dibangun untuk bisnis Anda. Jasa pembuatan website bisnis, sistem operasional, dan aplikasi mobile.',
     images: ['/images/IconNara.png'],
@@ -85,15 +85,31 @@ const jsonLd = {
   logo: `${siteUrl}/images/IconNara.png`,
   image: `${siteUrl}/images/IconNara.png`,
   description:
-    'Digital product studio yang berfokus pada pembangunan solusi digital praktis untuk bisnis dan organisasi: website bisnis, business systems, dan aplikasi mobile.',
+    'Digital product studio di Surabaya yang berfokus pada pembangunan solusi digital praktis untuk UMKM, bisnis, dan organisasi: website bisnis, business systems, dan aplikasi mobile.',
   telephone: '+6285602743489',
   email: 'naradigital.creative@gmail.com',
   address: {
     '@type': 'PostalAddress',
+    addressLocality: 'Surabaya',
+    addressRegion: 'Jawa Timur',
     addressCountry: 'ID',
   },
   priceRange: '$$',
 };
+
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('nara-theme');
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (saved === 'dark' || (!saved && prefersDark)) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  } catch (e) {}
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -101,14 +117,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id" className={`${inter.variable} scroll-smooth`}>
+    <html lang="id" className={`${plusJakartaSans.variable} scroll-smooth`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="min-h-screen flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900 dark:selection:bg-blue-900 dark:selection:text-blue-100">
+      <body className="min-h-screen flex flex-col font-sans selection:bg-[var(--accent)] selection:text-white">
         {children}
       </body>
     </html>

@@ -1,55 +1,40 @@
 'use client';
 
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
-  Utensils,
   Calendar,
-  Users,
-  CheckCircle2,
-  Award,
-  Sparkles,
-  Phone,
   MessageCircle,
-  MapPin,
-  Clock,
-  ChevronRight,
-  Star,
-  ShieldCheck,
-  Heart,
-  Calculator,
+  Check,
   ChevronDown,
   ChevronUp,
-  Flame,
-  Check,
-  Building,
-  Soup,
-  Coffee
+  Send,
+  Menu,
+  X,
+  AlertCircle,
+  Utensils,
 } from 'lucide-react';
 import {
   defaultCateringConfig,
   weddingPackages,
   stallHighlights,
-  weddingTestimonials,
-  weddingVenuesSurabaya,
-  WeddingPackage
+  WeddingPackage,
 } from '@/data/weddingCateringData';
 
 function formatRupiah(num: number): string {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
-    maximumFractionDigits: 0
+    maximumFractionDigits: 0,
   }).format(num);
 }
 
-function WeddingCateringBrightContent() {
+function WeddingCateringContent() {
   const searchParams = useSearchParams();
   const brandParam = searchParams.get('brand');
-  
-  // Dynamic brand name based on URL query
+
   const brandName = useMemo(() => {
     if (!brandParam) return defaultCateringConfig.defaultBrand;
     const clean = brandParam.trim();
@@ -59,842 +44,584 @@ function WeddingCateringBrightContent() {
     return `${clean} Wedding & Catering`;
   }, [brandParam]);
 
-  // States
-  const [selectedPackage, setSelectedPackage] = useState<WeddingPackage>(weddingPackages[1]); // Default to Gold
+  const [selectedPackage, setSelectedPackage] = useState<WeddingPackage>(weddingPackages[1]);
   const [expandedPackageId, setExpandedPackageId] = useState<string | null>('paket-gold');
-  
-  // Interactive Calculator State
-  const [guestCount, setGuestCount] = useState<number>(600); // 600 undangan
-  const [calcTier, setCalcTier] = useState<'silver' | 'gold' | 'platinum'>('gold');
+  const [guestCount, setGuestCount] = useState<number>(600);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Test Food Form State
   const [formData, setFormData] = useState({
     coupleName: '',
     phone: '',
-    eventDate: '',
-    venue: 'Grand City Convention Hall',
-    guestEstimate: '600'
+    weddingDate: '',
+    venue: '',
+    notes: '',
   });
+  const [formError, setFormError] = useState('');
 
-  // Calculate estimates
-  const calculationResult = useMemo(() => {
-    const totalPortions = guestCount * 2;
-    const buffetPortion = Math.round(totalPortions * 0.6);
-    const stallPortion = Math.round(totalPortions * 1.5);
-
-    const rates = {
-      silver: { perPax: 45000, stallCount: 3, name: 'Paket Classic Silver' },
-      gold: { perPax: 52000, stallCount: 5, name: 'Paket Royal Gold' },
-      platinum: { perPax: 62000, stallCount: 8, name: 'Paket Sultan Platinum' }
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
     };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
-    const currentRate = rates[calcTier];
-    const estimatedTotal = buffetPortion * currentRate.perPax + (stallPortion * 15000);
+  // Practical wedding catering portion recommendation
+  const recommendedBuffet = Math.round(guestCount * 0.7);
+  const recommendedStalls = Math.round(guestCount * 2.2);
+  const estimatedCost = recommendedBuffet * selectedPackage.pricePerPorsi + recommendedStalls * 18000;
 
-    return {
-      totalGuests: guestCount,
-      buffetPortion,
-      stallPortion,
-      stallCount: currentRate.stallCount,
-      packageName: currentRate.name,
-      estimatedTotal
-    };
-  }, [guestCount, calcTier]);
-
-  // WhatsApp Actions
   const handleConsultWa = (pkgName?: string) => {
-    const pkg = pkgName || selectedPackage.name;
-    const text = `Halo Admin ${brandName}, saya melihat pricelist di website dan tertarik dengan *${pkg}*. Boleh minta info ketersediaan tanggal dan jadwal konsultasi menu?`;
-    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank');
+    const text = pkgName
+      ? `Halo ${brandName}, saya ingin bertanya rincian ${pkgName} dan jadwal food tasting.`
+      : `Halo ${brandName}, saya berencana menggelar acara pernikahan dan ingin berkonsultasi mengenai paket katering.`;
+    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const handleSendSimulationWa = () => {
-    const text = `Halo ${brandName}, saya baru saja mencoba Kalkulator Simulasi Biaya Katering di website:\n\n` +
-      `• Estimasi Undangan: ${calculationResult.totalGuests} Undangan (±${calculationResult.totalGuests * 2} Tamu)\n` +
-      `• Pilihan Layanan: ${calculationResult.packageName}\n` +
-      `• Kebutuhan Prasmanan: ±${calculationResult.buffetPortion.toLocaleString('id-ID')} Porsi\n` +
-      `• Kebutuhan Gubukan: ±${calculationResult.stallPortion.toLocaleString('id-ID')} Porsi (${calculationResult.stallCount} Stall)\n` +
-      `• Estimasi Total: ${formatRupiah(calculationResult.estimatedTotal)}\n\n` +
-      `Apakah tanggal acara kami masih tersedia? Mohon informasinya, terima kasih!`;
-    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank');
+  const handleSendSimulation = () => {
+    const text =
+      `Halo ${brandName}, saya mencoba simulasi porsi di website:\n\n` +
+      `Perkiraan Tamu: ${guestCount} orang\n` +
+      `Rekomendasi Prasmanan: ${recommendedBuffet} porsi\n` +
+      `Rekomendasi Gubukan: ${recommendedStalls} porsi\n` +
+      `Acuan Paket: ${selectedPackage.name}\n` +
+      `Estimasi Awal: ${formatRupiah(estimatedCost)}\n\n` +
+      `Boleh minta daftar menu lengkap dan jadwal food tasting?`;
+    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const handleTestFoodSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.coupleName || !formData.phone) {
-      alert('Mohon lengkapi nama calon pengantin dan nomor WhatsApp!');
+    if (!formData.coupleName.trim() || !formData.phone.trim()) {
+      setFormError('Mohon isi nama calon pengantin dan nomor WhatsApp aktif Anda.');
       return;
     }
-    const text = `Halo ${brandName}, saya ingin mengajukan Jadwal Test Food Gratis:\n\n` +
-      `• Nama Pasangan: ${formData.coupleName}\n` +
-      `• No. WhatsApp: ${formData.phone}\n` +
-      `• Rencana Tanggal: ${formData.eventDate || 'Menyusul'}\n` +
-      `• Rencana Gedung: ${formData.venue}\n` +
-      `• Estimasi Undangan: ${formData.guestEstimate} Undangan\n\n` +
-      `Mohon info jadwal dan lokasi test food terdekat. Terima kasih!`;
-    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank');
+    setFormError('');
+
+    const text =
+      `Halo ${brandName}, saya ingin menjadwalkan food tasting:\n\n` +
+      `Nama: ${formData.coupleName}\n` +
+      `No. WhatsApp: ${formData.phone}\n` +
+      `Rencana Tanggal Acara: ${formData.weddingDate || 'Belum ditentukan'}\n` +
+      `Lokasi / Gedung: ${formData.venue || 'Belum ditentukan'}\n` +
+      `Paket Diminati: ${selectedPackage.name}\n` +
+      (formData.notes ? `Catatan: ${formData.notes}\n` : '');
+    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const handleClaimDemo = () => {
-    const text = `Halo Tim NARA Digital, saya pengelola dari *${brandName}*.\nSaya melihat demo website katering ini (https://naradev.web.id/demo/katering-pernikahan?brand=${encodeURIComponent(brandName)}) dan ingin mengaktifkan website resmi untuk brand kami. Bagaimana prosesnya?`;
-    window.open(`https://wa.me/6285602743489?text=${encodeURIComponent(text)}`, '_blank');
-  };
+  const navItems = [
+    { label: 'Paket Katering', href: '#paket' },
+    { label: 'Menu Gubukan', href: '#gubukan' },
+    { label: 'Simulasi Porsi', href: '#simulasi' },
+    { label: 'Food Tasting', href: '#tasting' },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-stone-800 font-sans selection:bg-amber-100 selection:text-amber-900">
-      
-      {/* COMBINED STICKY HEADER WRAPPER (Never Collides on Mobile) */}
-      <div className="sticky top-0 z-50 shadow-sm">
-        {/* 1. TOP DEMO BANNER BY NARA DEV (CLEAN AMBER BAR) */}
-        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-stone-950 px-4 py-2 text-xs md:text-sm font-medium border-b border-amber-600/30">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
-            <div className="flex items-center gap-2 text-center sm:text-left">
-              <Sparkles className="w-4 h-4 shrink-0 text-stone-900" />
-              <span>
-                <strong>LIVE PREVIEW KHUSUS:</strong> Didesain khusus oleh <strong>NARA Digital</strong> untuk{' '}
-                <span className="font-bold underline">{brandName}</span>
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleClaimDemo}
-                className="bg-stone-950 text-amber-300 hover:text-white px-3.5 py-1 rounded-full text-xs font-bold transition-all hover:scale-105 shadow-xs"
-              >
-                Klaim Website Ini →
-              </button>
-            </div>
-          </div>
+    <div className="min-h-screen bg-[#FBF9F5] text-[#231D19] font-sans antialiased pb-24 sm:pb-0">
+      {/* Static Preview Banner */}
+      <div className="bg-[#1E3A2F] text-[#E6EFEA] px-4 py-2.5 text-xs border-b border-[#2C5243]">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+          <span>
+            Pratinjau Konsep Website untuk <strong className="text-white">{brandName}</strong> oleh{' '}
+            <Link href="/" className="text-[#F5D08A] underline underline-offset-2 hover:text-white">
+              NARA Dev Studio
+            </Link>
+          </span>
+          <a
+            href={`https://wa.me/6285602743489?text=${encodeURIComponent(
+              `Halo NARA Dev, saya tertarik konsultasi website katering untuk ${brandName}`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#F5D08A] hover:text-white font-semibold underline underline-offset-2"
+          >
+            Pesan Website Seperti Ini
+          </a>
         </div>
-
-        {/* 2. BRIGHT & ELEGANT HEADER */}
-        <header className="border-b border-stone-200/80 bg-white/98 backdrop-blur-md shadow-xs">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shadow-xs shrink-0">
-                <Utensils className="w-4 h-4 sm:w-5 sm:h-5" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-base sm:text-xl md:text-2xl font-serif font-bold text-stone-900 tracking-tight block truncate">
-                  {brandName}
-                </span>
-                <p className="text-[10px] sm:text-[11px] text-amber-800 font-medium tracking-wider uppercase truncate">
-                  Wedding &amp; Fine Catering Surabaya
-                </p>
-              </div>
-            </div>
-
-            <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-600">
-              <a href="#paket" className="hover:text-amber-700 transition-colors">Paket Pernikahan</a>
-              <a href="#kalkulator" className="hover:text-amber-700 transition-colors flex items-center gap-1.5">
-                <Calculator className="w-4 h-4 text-amber-600" />
-                Simulasi Biaya
-              </a>
-              <a href="#stall" className="hover:text-amber-700 transition-colors">Menu Gubukan</a>
-              <a href="#testfood" className="hover:text-amber-700 transition-colors">Test Food Gratis</a>
-              <a href="#testimoni" className="hover:text-amber-700 transition-colors">Testimoni</a>
-            </nav>
-
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <button
-                onClick={() => handleConsultWa()}
-                className="flex items-center gap-1.5 sm:gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm shadow-md shadow-emerald-700/20 transition-all hover:scale-105"
-              >
-                <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white text-emerald-600" />
-                <span className="hidden sm:inline">Konsultasi via WA</span>
-                <span className="sm:hidden">Chat WA</span>
-              </button>
-            </div>
-          </div>
-        </header>
       </div>
 
-      {/* 3. HERO SECTION (BRIGHT, CLEAN, WELCOMING) */}
-      <section className="relative overflow-hidden pt-8 pb-16 md:pt-14 md:pb-24 bg-gradient-to-b from-amber-50/40 via-white to-[#FAFAF8]">
+      {/* Navbar */}
+      <header className="sticky top-0 z-40 bg-[#FBF9F5]/95 backdrop-blur-md border-b border-[#E5DDD0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
+          <a href="#top" className="flex items-center gap-3 min-h-[44px] min-w-0">
+            <div className="w-10 h-10 rounded-lg bg-[#1E3A2F] text-[#F5D08A] flex items-center justify-center shrink-0">
+              <Utensils className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="font-extrabold text-base sm:text-lg text-[#231D19] block leading-tight truncate">
+                {brandName}
+              </span>
+              <span className="text-xs text-[#574D45] block truncate">
+                Katering Pernikahan & Acara
+              </span>
+            </div>
+          </a>
+
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-[#4A4038]" aria-label="Navigasi Katering">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="whitespace-nowrap py-2 hover:text-[#1E3A2F] transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href="#tasting"
+              className="hidden sm:inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg bg-[#1E3A2F] hover:bg-[#162C23] text-white font-bold text-xs uppercase tracking-wider transition-colors whitespace-nowrap"
+            >
+              Jadwalkan Food Tasting
+            </a>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="catering-mobile-menu"
+              aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+              className="lg:hidden min-h-[44px] px-3.5 rounded-lg border border-[#D4C7B5] text-[#231D19] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <span>{mobileMenuOpen ? 'Tutup' : 'Menu'}</span>
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div id="catering-mobile-menu" className="lg:hidden bg-[#FBF9F5] border-t border-[#E5DDD0] px-4 pt-3 pb-6 space-y-2 panel-enter">
+            {navItems.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[44px] px-3 rounded-lg text-sm font-semibold text-[#231D19] hover:bg-[#F2ECE1] flex items-center"
+              >
+                {item.label}
+              </a>
+            ))}
+            <a
+              href="#tasting"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mt-2 min-h-[48px] w-full rounded-lg bg-[#1E3A2F] text-white font-bold text-sm flex items-center justify-center"
+            >
+              Jadwalkan Food Tasting
+            </a>
+          </div>
+        )}
+      </header>
+
+      {/* Hero Section */}
+      <section id="top" className="py-14 sm:py-20 lg:py-24 border-b border-[#E5DDD0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
-            {/* Left Column: Text & CTAs */}
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-100/70 border border-amber-200 text-amber-900 text-xs font-semibold mb-6">
-                <Award className="w-4 h-4 text-amber-700" />
-                <span>Penyedia Katering Pernikahan Terpercaya di Surabaya</span>
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl md:text-6xl font-serif font-bold text-stone-900 leading-[1.18] tracking-tight mb-6">
-                Cita Rasa Mewah &amp; Pelayanan Hangat di Hari Bahagia Bersama{' '}
-                <span className="text-amber-700 font-serif italic">
-                  {brandName}
-                </span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-stone-600 leading-relaxed mb-8 font-light">
-                Menghadirkan hidangan buffet prasmanan lezat dengan racikan bumbu rempah segar dan aneka gubukan live cooking yang memikat hati para tamu undangan. Cocok untuk resepsi di ballroom gedung maupun rumah.
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <p className="text-sm font-bold text-[#825115]">
+                {defaultCateringConfig.areaCoverage}
               </p>
 
-              {/* Trust Badges Bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-2xl bg-white border border-stone-200/90 shadow-sm mb-8">
-                <div>
-                  <div className="flex items-center gap-1 text-amber-600 font-bold text-lg">
-                    <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
-                    <span>4.9 / 5.0</span>
-                  </div>
-                  <p className="text-[11px] text-stone-500">850+ Ulasan Pengantin</p>
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-stone-800">1.200+</p>
-                  <p className="text-[11px] text-stone-500">Pesta Sukses</p>
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-emerald-700">100% Halal</p>
-                  <p className="text-[11px] text-stone-500">Sertifikat Resmi MUI</p>
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-amber-700">Free Test</p>
-                  <p className="text-[11px] text-stone-500">Test Food 4 Orang</p>
-                </div>
-              </div>
+              <h1 className="text-[clamp(2rem,4.2vw,3.4rem)] font-extrabold tracking-[-0.025em] text-[#231D19] leading-[1.14]">
+                Sajian prasmanan dan gubukan yang rapi untuk hari pernikahan Anda.
+              </h1>
 
-              {/* CTAs */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+              <p className="text-base text-[#574D45] leading-relaxed">
+                Rincian porsi jelas, penataan meja higienis, dan tim pramusaji terlatih agar keluarga inti dapat fokus menikmati acara tanpa khawatir makanan kurang.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3.5 pt-2">
                 <a
-                  href="#paket"
-                  className="px-8 py-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-center shadow-lg shadow-amber-600/20 transition-all hover:scale-105 flex items-center justify-center gap-2"
+                  href="#simulasi"
+                  className="btn-interactive min-h-[48px] px-6 py-3.5 rounded-lg bg-[#1E3A2F] hover:bg-[#162C23] text-white font-bold text-sm inline-flex items-center justify-center"
                 >
-                  <span>Lihat Paket &amp; Pricelist 2026</span>
-                  <ChevronRight className="w-5 h-5" />
+                  Hitung Kebutuhan Porsi Tamu
                 </a>
                 <a
-                  href="#kalkulator"
-                  className="px-6 py-4 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 font-medium text-center transition-all flex items-center justify-center gap-2 shadow-xs"
+                  href="#tasting"
+                  className="btn-interactive min-h-[48px] px-6 py-3.5 rounded-lg border border-[#231D19] text-[#231D19] hover:bg-[#F2ECE1] font-bold text-sm inline-flex items-center justify-center"
                 >
-                  <Calculator className="w-4 h-4 text-amber-700" />
-                  <span>Simulasi Biaya Katering</span>
+                  Booking Jadwal Food Tasting
                 </a>
               </div>
             </div>
 
-            {/* Right Column: Natural Real Photo */}
-            <div className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-stone-100 aspect-[4/3] lg:aspect-[4/5]">
+            <div className="lg:col-span-6">
+              <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#E5DDD0]">
                 <Image
                   src={defaultCateringConfig.heroImage}
-                  alt="Wedding Catering Buffet Real Photography"
+                  alt="Penataan meja prasmanan katering pernikahan"
                   fill
                   priority
-                  className="object-cover object-center hover:scale-105 transition-transform duration-700"
+                  className="object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/40 via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-md p-4 rounded-2xl shadow-lg border border-stone-100 flex items-center justify-between">
-                  <div>
-                    <p className="font-bold text-sm text-stone-900">Buffet Prasmanan Mewah</p>
-                    <p className="text-xs text-stone-500">Standar Hotel &amp; Gedung Pernikahan</p>
-                  </div>
-                  <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full">
-                    ✓ Higienis &amp; Segar
-                  </span>
-                </div>
               </div>
             </div>
-
           </div>
         </div>
       </section>
 
-      {/* 4. TIGA KEUNGGULAN UTAMA */}
-      <section className="py-14 bg-white border-y border-stone-200/80">
+      {/* Packages Section */}
+      <section id="paket" className="py-16 sm:py-24 bg-white border-b border-[#E5DDD0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="flex gap-4 p-6 rounded-2xl bg-[#FAFAF8] border border-stone-200/70">
-              <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-                <Utensils className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="font-bold text-base text-stone-900 mb-1">Masakan Segar Dimasak di Hari H</h3>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  Semua menu diracik segar oleh chef berpengalaman tanpa bahan pengawet. Makanan tetap hangat dan harum hingga akhir acara.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4 p-6 rounded-2xl bg-[#FAFAF8] border border-stone-200/70">
-              <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="font-bold text-base text-stone-900 mb-1">Porsi Pasti Aman &amp; Melimpah</h3>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  Kami selalu menyediakan buffer cadangan porsi 10% gratis agar keluarga mempelai tenang dan tidak khawatir kehabisan makanan.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4 p-6 rounded-2xl bg-[#FAFAF8] border border-stone-200/70">
-              <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="font-bold text-base text-stone-900 mb-1">Dekorasi Meja Mewah &amp; Elegan</h3>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  Peralatan roll-top dish stanless steel standar hotel, rangkaian bunga segar, dan staf pramusaji berseragam rapi.
-                </p>
-              </div>
-            </div>
+          <div className="max-w-2xl mb-12">
+            <p className="text-sm font-bold text-[#825115] mb-2">Pilihan Paket Resepsi</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[#231D19]">
+              Transparansi porsi prasmanan dan stall gubukan.
+            </h2>
+            <p className="text-sm text-[#574D45] mt-2">
+              Klik rincian menu pada setiap paket untuk melihat daftar hidangan yang tersedia.
+            </p>
           </div>
-        </div>
-      </section>
 
-      {/* 5. PAKET PERNIKAHAN & PRICELIST 2026 (BRIGHT CARDS) */}
-      <section id="paket" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100/80 px-3 py-1 rounded-full">
-            Pricelist Resmi Pernikahan 2026
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-stone-900 mt-3">
-            Pilihan Paket Katering Pernikahan
-          </h2>
-          <p className="text-sm text-stone-600 mt-2 font-light">
-            Sudah termasuk buffet prasmanan utama, stall gubukan favorit, peralatan lengkap, dan tim pramusaji profesional.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-          {weddingPackages.map((pkg) => {
-            const isExpanded = expandedPackageId === pkg.id;
-
-            return (
-              <div
-                key={pkg.id}
-                className={`rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 relative ${
-                  pkg.popular
-                    ? 'bg-white border-2 border-amber-500 shadow-xl lg:-translate-y-2 ring-4 ring-amber-500/10'
-                    : 'bg-white border border-stone-200 hover:border-stone-300 shadow-sm hover:shadow-md'
-                }`}
-              >
-                {pkg.popular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-amber-600 text-white font-bold text-xs uppercase tracking-wider py-1 px-4 rounded-full shadow-md">
-                    ★ Paling Banyak Dipilih Pengantin ★
-                  </div>
-                )}
-
-                <div>
-                  <div className="mb-4">
-                    <span className="text-xs font-semibold text-amber-800 uppercase tracking-wider">
-                      {pkg.badge}
-                    </span>
-                    <h3 className="text-2xl font-serif font-bold text-stone-900 mt-1">{pkg.name}</h3>
-                    <p className="text-xs text-stone-500 mt-2 leading-relaxed">{pkg.description}</p>
-                  </div>
-
-                  {/* Price */}
-                  <div className="py-4 my-4 border-y border-stone-100">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-3xl sm:text-4xl font-bold font-serif text-amber-700">
-                        {formatRupiah(pkg.price)}
-                      </span>
+          <div className="space-y-6">
+            {weddingPackages.map((pkg) => {
+              const isExpanded = expandedPackageId === pkg.id;
+              return (
+                <article
+                  key={pkg.id}
+                  className={`rounded-2xl border p-6 sm:p-8 transition-colors ${
+                    pkg.popular
+                      ? 'border-[#1E3A2F] bg-[#FBF9F5]'
+                      : 'border-[#E5DDD0] bg-white'
+                  }`}
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div className="space-y-2 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-[#231D19]">
+                          {pkg.name}
+                        </h3>
+                        {pkg.popular && (
+                          <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-[#1E3A2F] text-white">
+                            Rekomendasi Ballroom
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-[#574D45] leading-relaxed">{pkg.description}</p>
+                      <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-[#231D19]">
+                        <span>Prasmanan: {pkg.porsiPrasmanan} porsi</span>
+                        <span>Gubukan: {pkg.totalGubukanPorsi} porsi ({pkg.jumlahStall} stall)</span>
+                      </div>
                     </div>
-                    <p className="text-xs text-stone-500 mt-1">
-                      Kapasitas: <strong>{pkg.porsiPrasmanan} Porsi Buffet</strong> + <strong>{pkg.totalGubukanPorsi} Porsi Gubukan</strong> ({pkg.jumlahStall} Stand)
-                    </p>
+
+                    <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
+                      <div className="text-left lg:text-right">
+                        <span className="text-xs text-[#574D45] block">Estimasi paket mulai</span>
+                        <span className="text-2xl font-extrabold text-[#1E3A2F] tabular-nums">
+                          {formatRupiah(pkg.price)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPackageId(isExpanded ? null : pkg.id)}
+                          aria-expanded={isExpanded}
+                          className="min-h-[44px] px-4 py-2 rounded-lg border border-[#D4C7B5] bg-white text-[#231D19] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>{isExpanded ? 'Tutup Menu' : 'Lihat Daftar Menu'}</span>
+                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleConsultWa(pkg.name)}
+                          className="min-h-[44px] px-4 py-2 rounded-lg bg-[#1E3A2F] hover:bg-[#162C23] text-white text-xs font-bold cursor-pointer"
+                        >
+                          Tanya Paket Ini
+                        </button>
+                      </div>
+                    </div>
                   </div>
-
-                  {/* Key Highlights */}
-                  <ul className="space-y-2.5 text-xs text-stone-700 mb-6">
-                    {pkg.features.map((feat, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Accordion Menu */}
-                  <button
-                    onClick={() => setExpandedPackageId(isExpanded ? null : pkg.id)}
-                    className="w-full flex items-center justify-between text-xs font-bold text-amber-800 hover:text-amber-900 py-2.5 border-t border-stone-100 transition-colors"
-                  >
-                    <span>{isExpanded ? 'Tutup Rincian Menu' : 'Lihat Rincian Menu & Bonus Lengkap'}</span>
-                    {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  </button>
 
                   {isExpanded && (
-                    <div className="mt-3 pt-3 border-t border-stone-100 space-y-3.5 text-xs animate-in fade-in duration-200">
+                    <div className="mt-6 pt-6 border-t border-[#E5DDD0] grid grid-cols-1 md:grid-cols-2 gap-6 text-sm panel-enter">
                       <div>
-                        <p className="font-bold text-stone-800 mb-1 flex items-center gap-1.5">
-                          <Utensils className="w-3.5 h-3.5 text-amber-700" /> Contoh Menu Utama:
-                        </p>
-                        <p className="text-stone-600 leading-relaxed text-[11px]">
-                          • Daging: {pkg.menuPrasmanan.daging.join(', ')}<br />
-                          • Ayam: {pkg.menuPrasmanan.ayam.join(', ')}<br />
-                          • Sup: {pkg.menuPrasmanan.sup.join(', ')}
-                        </p>
+                        <h4 className="font-bold text-[#231D19] mb-2.5">Fasilitas & Layanan Termasuk</h4>
+                        <ul className="space-y-1.5 text-[#574D45] text-xs sm:text-sm">
+                          {pkg.features.map((f) => (
+                            <li key={f} className="flex items-start gap-2">
+                              <Check className="w-4 h-4 text-[#1E3A2F] shrink-0 mt-0.5" />
+                              <span>{f}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-
                       <div>
-                        <p className="font-bold text-stone-800 mb-1 flex items-center gap-1.5">
-                          <Flame className="w-3.5 h-3.5 text-amber-700" /> Menu Gubukan ({pkg.jumlahStall} Stand):
-                        </p>
-                        <p className="text-stone-600 leading-relaxed text-[11px]">
-                          {pkg.pilihanStall.join(' • ')}
-                        </p>
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900">
-                        <p className="font-bold mb-1 text-[11px]">🎁 Bonus Khusus Paket Ini:</p>
-                        <ul className="list-disc list-inside space-y-1 text-[10px] text-stone-700">
-                          {pkg.bonusKhusus.map((bonus, bIdx) => (
-                            <li key={bIdx}>{bonus}</li>
+                        <h4 className="font-bold text-[#231D19] mb-2.5">Pilihan Menu Gubukan</h4>
+                        <ul className="space-y-1.5 text-[#574D45] text-xs sm:text-sm">
+                          {pkg.pilihanStall.map((s) => (
+                            <li key={s} className="flex items-start gap-2">
+                              <Check className="w-4 h-4 text-[#825115] shrink-0 mt-0.5" />
+                              <span>{s}</span>
+                            </li>
                           ))}
                         </ul>
                       </div>
                     </div>
                   )}
-                </div>
-
-                {/* Card CTA */}
-                <div className="mt-6 pt-4 border-t border-stone-100">
-                  <button
-                    onClick={() => handleConsultWa(pkg.name)}
-                    className={`w-full py-3.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
-                      pkg.popular
-                        ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/20'
-                        : 'bg-stone-900 hover:bg-stone-800 text-white'
-                    }`}
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Konsultasi Paket Ini</span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* 6. KALKULATOR SIMULASI BIAYA (BRIGHT & CLEAN) */}
-      <section id="kalkulator" className="py-20 bg-gradient-to-b from-[#F6F4ED] to-[#FAFAF8] border-y border-stone-200/80">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-xl mx-auto mb-10">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full">
-              Kalkulator Interaktif
-            </span>
-            <h2 className="text-3xl font-serif font-bold text-stone-900 mt-3">
-              Simulasi Porsi &amp; Biaya Katering
+      {/* Stall Highlights */}
+      <section id="gubukan" className="py-16 sm:py-20 bg-[#FBF9F5] border-b border-[#E5DDD0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <p className="text-sm font-bold text-[#825115] mb-2">Stall Unggulan</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[#231D19]">
+              Pilihan gubukan yang paling dicari tamu resepsi.
             </h2>
-            <p className="text-xs sm:text-sm text-stone-600 mt-2">
-              Geser jumlah undangan di bawah untuk melihat estimasi porsi prasmanan &amp; gubukan secara otomatis.
-            </p>
           </div>
 
-          <div className="bg-white p-6 sm:p-10 rounded-3xl border border-stone-200 shadow-xl">
-            {/* Slider */}
-            <div className="mb-8">
-              <div className="flex justify-between items-center mb-3">
-                <label className="text-sm font-bold text-stone-800 flex items-center gap-2">
-                  <Users className="w-4 h-4 text-amber-700" />
-                  Jumlah Undangan Pesta:
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {stallHighlights.map((stall) => (
+              <article key={stall.id} className="rounded-xl border border-[#E5DDD0] bg-white overflow-hidden">
+                <div className="relative aspect-[4/3]">
+                  <Image src={stall.image} alt={stall.name} fill className="object-cover" />
+                </div>
+                <div className="p-5 space-y-2">
+                  <div className="text-xs font-bold text-[#825115]">{stall.tag}</div>
+                  <h3 className="text-lg font-bold text-[#231D19]">{stall.name}</h3>
+                  <p className="text-sm text-[#574D45] leading-relaxed">{stall.description}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Guest Portion Simulator */}
+      <section id="simulasi" className="py-16 sm:py-24 bg-white border-b border-[#E5DDD0]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-8">
+            <p className="text-sm font-bold text-[#825115] mb-2">Kalkulator Porsi Acara</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[#231D19]">
+              Simulasi kebutuhan porsi sesuai jumlah tamu Anda.
+            </h2>
+          </div>
+
+          <div className="rounded-2xl border border-[#D4C7B5] bg-[#FBF9F5] p-6 sm:p-8 space-y-6">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="guest-slider" className="text-sm font-bold text-[#231D19]">
+                  Perkiraan Total Tamu Hadir
                 </label>
-                <span className="text-2xl font-serif font-bold text-amber-700">
-                  {guestCount.toLocaleString('id-ID')} Undangan{' '}
-                  <span className="text-xs font-sans text-stone-500 font-normal">
-                    (±{(guestCount * 2).toLocaleString('id-ID')} Tamu)
-                  </span>
+                <span className="text-2xl font-extrabold text-[#1E3A2F] tabular-nums">
+                  {guestCount} Orang
                 </span>
               </div>
-
               <input
+                id="guest-slider"
                 type="range"
-                min="300"
+                min="200"
                 max="1500"
                 step="50"
                 value={guestCount}
-                onChange={(e) => setGuestCount(Number(e.target.value))}
-                className="w-full h-2.5 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-amber-600"
+                onChange={(e) => setGuestCount(parseInt(e.target.value, 10))}
+                className="w-full h-2.5 bg-[#D4C7B5] rounded-lg cursor-pointer accent-[#1E3A2F]"
               />
-              <div className="flex justify-between text-[11px] text-stone-500 mt-2">
-                <span>300 (Intimate)</span>
-                <span>600 (Sedang)</span>
-                <span>1.000 (Gedung Besar)</span>
-                <span>1.500 (Grand Ballroom)</span>
+              <div className="flex justify-between text-xs text-[#574D45] mt-2">
+                <span>200 Tamu</span>
+                <span>800 Tamu</span>
+                <span>1.500 Tamu</span>
               </div>
             </div>
 
-            {/* Tier Buttons */}
-            <div className="mb-8">
-              <label className="text-xs font-bold text-stone-600 uppercase tracking-wider block mb-3">
-                Pilih Kelas Layanan:
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <button
-                  onClick={() => setCalcTier('silver')}
-                  className={`p-3.5 rounded-2xl border text-left transition-all ${
-                    calcTier === 'silver'
-                      ? 'bg-amber-50 border-amber-500 text-stone-900 ring-2 ring-amber-500/20'
-                      : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
-                  }`}
-                >
-                  <p className="font-bold text-sm text-stone-900">Classic Silver</p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">3 Pilihan Stand Gubukan</p>
-                </button>
-
-                <button
-                  onClick={() => setCalcTier('gold')}
-                  className={`p-3.5 rounded-2xl border text-left transition-all ${
-                    calcTier === 'gold'
-                      ? 'bg-amber-50 border-amber-500 text-stone-900 ring-2 ring-amber-500/20'
-                      : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
-                  }`}
-                >
-                  <div className="flex justify-between items-center">
-                    <p className="font-bold text-sm text-stone-900">Royal Gold</p>
-                    <span className="text-[9px] bg-amber-600 text-white font-bold px-1.5 py-0.5 rounded">Rekomendasi</span>
-                  </div>
-                  <p className="text-[11px] text-stone-500 mt-0.5">5 Stand + Dessert Bar</p>
-                </button>
-
-                <button
-                  onClick={() => setCalcTier('platinum')}
-                  className={`p-3.5 rounded-2xl border text-left transition-all ${
-                    calcTier === 'platinum'
-                      ? 'bg-amber-50 border-amber-500 text-stone-900 ring-2 ring-amber-500/20'
-                      : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'
-                  }`}
-                >
-                  <p className="font-bold text-sm text-stone-900">Sultan Platinum</p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">8 Stand + Live Carving</p>
-                </button>
-              </div>
-            </div>
-
-            {/* Calculation Result Receipt */}
-            <div className="p-6 rounded-2xl bg-[#FAF8F3] border border-amber-200/90">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-6">
-                <div>
-                  <p className="text-xs text-stone-500">Kebutuhan Prasmanan Utama:</p>
-                  <p className="text-2xl font-bold font-serif text-stone-900 mt-1">
-                    {calculationResult.buffetPortion.toLocaleString('id-ID')}{' '}
-                    <span className="text-xs font-normal text-stone-500 font-sans">Porsi</span>
-                  </p>
-                  <p className="text-[11px] text-emerald-700 font-medium mt-0.5">✓ Termasuk Buffer 10%</p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-stone-500">Kebutuhan Menu Gubukan:</p>
-                  <p className="text-2xl font-bold font-serif text-stone-900 mt-1">
-                    {calculationResult.stallPortion.toLocaleString('id-ID')}{' '}
-                    <span className="text-xs font-normal text-stone-500 font-sans">Porsi</span>
-                  </p>
-                  <p className="text-[11px] text-amber-800 font-medium mt-0.5">✓ Dibagi {calculationResult.stallCount} Stand Menu</p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-stone-500">Estimasi Total Biaya:</p>
-                  <p className="text-2xl font-bold font-serif text-amber-700 mt-1">
-                    {formatRupiah(calculationResult.estimatedTotal)}
-                  </p>
-                  <p className="text-[11px] text-stone-500 mt-0.5">
-                    (±{formatRupiah(Math.round(calculationResult.estimatedTotal / (guestCount * 2)))} / tamu)
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <p className="text-xs text-stone-500 text-center sm:text-left">
-                  *Menu dan porsi dapat disesuaikan kembali saat sesi test food bersama keluarga.
-                </p>
-                <button
-                  onClick={handleSendSimulationWa}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-md shadow-emerald-700/20 transition-all hover:scale-105 shrink-0"
-                >
-                  <MessageCircle className="w-4 h-4 fill-white text-emerald-600" />
-                  <span>Kirim Rincian Ini ke WhatsApp</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. SHOWCASE MENU GUBUKAN FAVORIT (REAL CLEAN PHOTOS) */}
-      <section id="stall" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
-              Live Cooking &amp; Food Stall
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold text-stone-900 mt-3">
-              Menu Gubukan Primadona Pesta
-            </h2>
-            <p className="text-sm text-stone-600 mt-2 max-w-xl font-light">
-              Stand paling dinanti para tamu undangan. Disajikan hangat dengan aroma menggugah selera langsung di area resepsi.
-            </p>
-          </div>
-          <button
-            onClick={() => handleConsultWa('Menu Gubukan Lengkap')}
-            className="mt-4 md:mt-0 text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1"
-          >
-            Lihat 15+ Pilihan Stand Gubukan Lainnya →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Card 1: Zuppa Soup */}
-          <div className="rounded-3xl overflow-hidden bg-white border border-stone-200 shadow-sm hover:shadow-xl transition-all group">
-            <div className="relative h-64 w-full overflow-hidden bg-stone-100">
-              <Image
-                src="/images/demo/wedding-zuppa-soup.jpg"
-                alt="Zuppa Soup Hangat Renyah"
-                fill
-                className="object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-bold text-amber-800 shadow-sm">
-                Favorit No. 1 Tamu
-              </div>
-            </div>
-            <div className="p-6">
-              <h3 className="text-xl font-serif font-bold text-stone-900 mb-2">Zuppa Soup Creamy Puff</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Sup krim ayam jagung kental gurih berbalut puff pastry keemasan yang mekar renyah saat disajikan panas.
-              </p>
-            </div>
-          </div>
-
-          {/* Card 2: Kambing Guling */}
-          <div className="rounded-3xl overflow-hidden bg-white border border-stone-200 shadow-sm hover:shadow-xl transition-all group">
-            <div className="relative h-64 w-full overflow-hidden bg-stone-100">
-              <Image
-                src="/images/demo/wedding-kambing-guling.jpg"
-                alt="Kambing Guling Rempah Arab"
-                fill
-                className="object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-bold text-amber-800 shadow-sm">
-                Live Carving Chef
-              </div>
-            </div>
-            <div className="p-6">
-              <h3 className="text-xl font-serif font-bold text-stone-900 mb-2">Kambing Guling &amp; Roast Beef</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Daging pilihan empuk berbumbu rempah meresap, disajikan bersama lontong pulen, sambal kecap pedas, dan acar segar.
-              </p>
-            </div>
-          </div>
-
-          {/* Card 3: Dessert Table */}
-          <div className="rounded-3xl overflow-hidden bg-white border border-stone-200 shadow-sm hover:shadow-xl transition-all group">
-            <div className="relative h-64 w-full overflow-hidden bg-stone-100">
-              <Image
-                src="/images/demo/wedding-dessert-bar.jpg"
-                alt="Luxury Dessert Corner"
-                fill
-                className="object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-bold text-amber-800 shadow-sm">
-                Manis &amp; Fotogenik
-              </div>
-            </div>
-            <div className="p-6">
-              <h3 className="text-xl font-serif font-bold text-stone-900 mb-2">Luxury Dessert &amp; Pastry Bar</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Aneka mini tart buah segar, eclair cokelat, puding sutra, dan sajian penutup manis bertingkat di atas piring kristal.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. FORM BOOKING JADWAL TEST FOOD GRATIS (LEAD MAGNET) */}
-      <section id="testfood" className="py-20 bg-white border-t border-stone-200">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#FAF8F4] p-8 sm:p-12 rounded-3xl border border-amber-200 shadow-lg">
-            <div className="text-center max-w-lg mx-auto mb-8">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
-                Bebas Biaya &amp; Tanpa Ikatan
+            <div>
+              <span className="block text-xs font-bold text-[#574D45] mb-2.5">
+                Acuan Kelas Menu
               </span>
-              <h2 className="text-3xl font-serif font-bold text-stone-900 mt-3">
-                Daftar Jadwal Test Food Gratis
-              </h2>
-              <p className="text-xs sm:text-sm text-stone-600 mt-2 font-light">
-                Cicipi langsung kelezatan menu buffet dan gubukan pilihan kami bersama keluarga sebelum memutuskan. Gratis untuk 4 orang.
-              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {weddingPackages.map((pkg) => (
+                  <button
+                    key={pkg.id}
+                    type="button"
+                    onClick={() => setSelectedPackage(pkg)}
+                    className={`min-h-[48px] px-4 py-3 rounded-lg border text-left text-sm font-bold transition-colors cursor-pointer ${
+                      selectedPackage.id === pkg.id
+                        ? 'border-[#1E3A2F] bg-[#1E3A2F] text-white'
+                        : 'border-[#D4C7B5] bg-white text-[#231D19] hover:border-[#1E3A2F]'
+                    }`}
+                  >
+                    {pkg.name}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <form onSubmit={handleTestFoodSubmit} className="space-y-4">
+            <div className="rounded-xl bg-[#1E3A2F] text-white p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-[#F5D08A]">
+                  Rekomendasi Porsi Aman: {recommendedBuffet} Prasmanan + {recommendedStalls} Gubukan
+                </div>
+                <div className="text-2xl sm:text-3xl font-extrabold tabular-nums">
+                  {formatRupiah(estimatedCost)}
+                </div>
+                <p className="text-xs text-[#D5E3DC]">
+                  Simulasi awal untuk memudahkan perencanaan anggaran resepsi Anda.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleSendSimulation}
+                className="btn-interactive min-h-[48px] px-5 py-3 rounded-lg bg-[#F5D08A] hover:bg-[#E7BD6D] text-[#1E3A2F] font-extrabold text-sm inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Konsultasi Simulasi Ini</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Food Tasting Form */}
+      <section id="tasting" className="py-16 sm:py-20 bg-[#FBF9F5]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-8 space-y-2">
+            <p className="text-sm font-bold text-[#825115]">Uji Cita Rasa</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-[#231D19]">
+              Jadwalkan Sesi Food Tasting Bersama Keluarga
+            </h2>
+          </div>
+
+          <form onSubmit={handleFormSubmit} noValidate className="bg-white rounded-2xl border border-[#E5DDD0] p-6 sm:p-8 space-y-4">
+            {formError && (
+              <div role="alert" className="p-3.5 rounded-lg bg-[#FEF2F2] border border-[#DC2626] text-[#991B1B] text-sm flex items-start gap-2.5">
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  Nama Pasangan Pengantin (Contoh: Rama &amp; Sinta)
+                <label htmlFor="w-name" className="block text-xs font-bold text-[#231D19] mb-1.5">
+                  Nama Calon Pengantin *
                 </label>
                 <input
+                  id="w-name"
                   type="text"
                   required
-                  placeholder="Nama Calon Mempelai"
+                  placeholder="Nama Anda dan pasangan"
                   value={formData.coupleName}
                   onChange={(e) => setFormData({ ...formData, coupleName: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm focus:border-amber-600 focus:outline-none"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#C4B5A0] text-sm text-[#231D19]"
                 />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Nomor WhatsApp Aktif
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="0812-xxxx-xxxx"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm focus:border-amber-600 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Rencana Tanggal Acara
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.eventDate}
-                    onChange={(e) => setFormData({ ...formData, eventDate: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm focus:border-amber-600 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Rencana Gedung / Lokasi
-                  </label>
-                  <select
-                    value={formData.venue}
-                    onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm focus:border-amber-600 focus:outline-none"
-                  >
-                    {weddingVenuesSurabaya.map((v, idx) => (
-                      <option key={idx} value={v}>{v}</option>
-                    ))}
-                    <option value="Rumah Pribadi / Venue Lain">Rumah Pribadi / Venue Lain</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 mb-1">
-                    Estimasi Jumlah Undangan
-                  </label>
-                  <select
-                    value={formData.guestEstimate}
-                    onChange={(e) => setFormData({ ...formData, guestEstimate: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-white border border-stone-300 text-stone-900 text-sm focus:border-amber-600 focus:outline-none"
-                  >
-                    <option value="300-500">300 - 500 Undangan (Intimate)</option>
-                    <option value="500-800">500 - 800 Undangan (Sedang)</option>
-                    <option value="800-1200">800 - 1.200 Undangan (Besar)</option>
-                    <option value="1200+">1.200+ Undangan (Grand Ballroom)</option>
-                  </select>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full mt-2 py-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm tracking-wide shadow-md shadow-amber-600/20 transition-all hover:scale-[1.01]"
-              >
-                Konfirmasi Jadwal Test Food via WhatsApp →
-              </button>
-
-              <p className="text-[11px] text-stone-500 text-center mt-2">
-                🔒 Data aman. Tim kami akan menghubungi Anda untuk mencocokkan sesi test food terdekat.
-              </p>
-            </form>
-          </div>
-        </div>
-      </section>
-
-      {/* 9. TESTIMONI PENGANTIN ASLI SURABAYA */}
-      <section id="testimoni" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-xl mx-auto mb-14">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
-            Kisah Nyata Pengantin
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-stone-900 mt-3">
-            Ulasan Dari Mempelai Bahagia
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {weddingTestimonials.map((t, idx) => (
-            <div key={idx} className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm flex flex-col justify-between">
               <div>
-                <div className="flex items-center gap-1 text-amber-500 mb-3">
-                  {[...Array(t.rating)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-amber-500" />
-                  ))}
-                </div>
-                <p className="text-xs text-stone-600 leading-relaxed italic mb-6">
-                  &ldquo;{t.comment}&rdquo;
-                </p>
-              </div>
-              <div className="pt-4 border-t border-stone-100">
-                <p className="font-bold text-sm text-stone-900">{t.couple}</p>
-                <p className="text-[11px] text-amber-800 font-medium">{t.venue}</p>
-                <p className="text-[10px] text-stone-400 mt-0.5">{t.packageUsed} • {t.date}</p>
+                <label htmlFor="w-phone" className="block text-xs font-bold text-[#231D19] mb-1.5">
+                  Nomor WhatsApp Aktif *
+                </label>
+                <input
+                  id="w-phone"
+                  type="tel"
+                  required
+                  placeholder="08xxxxxxxxxx"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#C4B5A0] text-sm text-[#231D19]"
+                />
               </div>
             </div>
-          ))}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="w-date" className="block text-xs font-bold text-[#231D19] mb-1.5">
+                  Rencana Tanggal Acara
+                </label>
+                <input
+                  id="w-date"
+                  type="date"
+                  value={formData.weddingDate}
+                  onChange={(e) => setFormData({ ...formData, weddingDate: e.target.value })}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#C4B5A0] text-sm text-[#231D19]"
+                />
+              </div>
+              <div>
+                <label htmlFor="w-venue" className="block text-xs font-bold text-[#231D19] mb-1.5">
+                  Rencana Gedung / Lokasi
+                </label>
+                <input
+                  id="w-venue"
+                  type="text"
+                  placeholder="Nama gedung atau area acara"
+                  value={formData.venue}
+                  onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-[#C4B5A0] text-sm text-[#231D19]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="w-notes" className="block text-xs font-bold text-[#231D19] mb-1.5">
+                Catatan Menu / Permintaan Khusus (Opsional)
+              </label>
+              <textarea
+                id="w-notes"
+                rows={3}
+                placeholder="Contoh: ingin mencoba Zuppa Soup dan menu tradisional..."
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-[#C4B5A0] text-sm text-[#231D19]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn-interactive min-h-[48px] w-full rounded-lg bg-[#1E3A2F] hover:bg-[#162C23] text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>Kirim Permintaan Food Tasting via WhatsApp</span>
+            </button>
+          </form>
         </div>
       </section>
 
-      {/* 10. BRIGHT & CLEAN FOOTER */}
-      <footer className="border-t border-stone-200 bg-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-stone-100">
-            <div>
-              <span className="text-xl font-serif font-bold text-stone-900">{brandName}</span>
-              <p className="text-xs text-stone-500 mt-1">
-                {defaultCateringConfig.tagline}
-              </p>
-            </div>
-            <div className="flex items-center gap-4 text-xs text-stone-600">
-              <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-amber-700" /> {defaultCateringConfig.address}</span>
-            </div>
+      {/* Footer */}
+      <footer className="bg-[#1E3A2F] text-[#D5E3DC] py-10 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <strong className="text-white text-sm block">{brandName}</strong>
+            <span>Halaman pratinjau konsep website katering pernikahan oleh NARA Dev Studio.</span>
           </div>
-
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
-            <p>© 2026 {brandName}. All rights reserved.</p>
-            <div className="p-2.5 px-4 rounded-xl bg-amber-50 border border-amber-200/60 text-amber-900 flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-              <span>
-                Website demo interaktif ini dibangun khusus oleh{' '}
-                <Link href="/" className="text-amber-800 font-bold hover:underline">
-                  NARA Digital Studio Surabaya
-                </Link>
-              </span>
-            </div>
-          </div>
+          <Link href="/" className="text-[#F5D08A] hover:text-white font-semibold underline underline-offset-4">
+            Kembali ke NARA Dev Studio
+          </Link>
         </div>
       </footer>
 
-      {/* 11. FLOATING WHATSAPP BUTTON */}
-      <div className="fixed bottom-6 right-6 z-40">
+      {/* Mobile Sticky Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#1E3A2F] border-t border-[#2C5243] p-3 sm:hidden flex items-center justify-between gap-3">
+        <div className="pl-1">
+          <span className="text-[11px] text-[#D5E3DC] block">Sesi Food Tasting</span>
+          <span className="text-xs font-bold text-[#F5D08A]">Jadwalkan Gratis</span>
+        </div>
         <button
+          type="button"
           onClick={() => handleConsultWa()}
-          className="flex items-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3.5 rounded-full shadow-xl hover:scale-105 transition-all group"
+          className="min-h-[44px] flex-1 px-4 rounded-lg bg-[#F5D08A] text-[#1E3A2F] font-extrabold text-xs flex items-center justify-center gap-2 cursor-pointer"
         >
-          <MessageCircle className="w-5 h-5 fill-white text-emerald-600 group-hover:rotate-12 transition-transform" />
-          <span className="text-xs sm:text-sm">Konsultasi WA</span>
+          <MessageCircle className="w-4 h-4" />
+          <span>Chat WhatsApp</span>
         </button>
       </div>
-
     </div>
   );
 }
 
 export default function WeddingCateringDemoPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#FAFAF8] text-amber-800 flex items-center justify-center font-serif text-lg">
-        Memuat Demo Katering Pernikahan...
-      </div>
-    }>
-      <WeddingCateringBrightContent />
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#FBF9F5] flex items-center justify-center text-[#231D19] text-sm font-medium">
+          Memuat pratinjau katering...
+        </div>
+      }
+    >
+      <WeddingCateringContent />
     </Suspense>
   );
 }

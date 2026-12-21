@@ -58,12 +58,12 @@ export const malioboroRestoData: RestoConfig = {
     { title: 'Parkir Luas & Aman', desc: 'Kapasitas parkir mobil dan motor aman dan leluasa di lokasi resto.', icon: 'Car' },
   ],
   categories: [
-    { id: 'all', name: '🔥 Semua Menu' },
-    { id: 'ikan-bakar', name: '🐟 Ikan Bakar' },
-    { id: 'seafood', name: '🦐 Seafood' },
-    { id: 'ayam-paket', name: '🍗 Paket Hemat' },
-    { id: 'sayur-sambal', name: '🥗 Sayur & Sambal' },
-    { id: 'minuman', name: '🍹 Minuman Segar' },
+    { id: 'all', name: 'Semua Menu' },
+    { id: 'ikan-bakar', name: 'Ikan Bakar' },
+    { id: 'seafood', name: 'Seafood' },
+    { id: 'ayam-paket', name: 'Paket Hemat' },
+    { id: 'sayur-sambal', name: 'Sayur & Sambal' },
+    { id: 'minuman', name: 'Minuman Segar' },
   ],
   menus: [
     {

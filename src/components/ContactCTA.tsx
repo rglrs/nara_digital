@@ -2,30 +2,30 @@
 
 import React, { useState } from 'react';
 import { studioConfig } from '@/data/studioConfig';
-import { Mail, MessageSquare, Send, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Mail, MessageSquare, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function ContactCTA() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     business: '',
-    projectType: 'Sistem Operasional / ERP',
+    projectType: 'Business Website',
     message: '',
   });
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      setErrorMsg('Mohon lengkapi nama, email, dan pesan kebutuhan proyek Anda.');
+      setStatus('error');
+      setErrorMsg('Mohon lengkapi nama, alamat email, dan gambaran kebutuhan bisnis Anda.');
       return;
     }
 
     setErrorMsg('');
-    setIsSubmitting(true);
+    setStatus('submitting');
 
     try {
       const res = await fetch('/api/contact', {
@@ -36,34 +36,39 @@ export default function ContactCTA() {
 
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error || 'Gagal mengirim pesan.');
+        throw new Error(data?.error || 'Server email sedang tidak merespons. Silakan kirim langsung lewat WhatsApp atau email di samping.');
       }
 
-      setSubmitted(true);
+      setStatus('success');
     } catch (err: unknown) {
-      console.warn('API submission notice:', err);
-      // Still set submitted so user can continue via WhatsApp / Mailto
-      setSubmitted(true);
-    } finally {
-      setIsSubmitting(false);
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Pengiriman formulir gagal. Anda tetap bisa langsung menghubungi kami lewat WhatsApp atau email.';
+      setErrorMsg(message);
+      setStatus('error');
     }
   };
 
-  // Generate direct WhatsApp link with pre-filled message
   const generateWhatsAppUrl = () => {
     const text = encodeURIComponent(
-      `Halo NARA Dev Studio, saya ${formData.name || '[Nama]'}${formData.business ? ` dari ${formData.business}` : ''}. Saya ingin berkonsultasi mengenai proyek ${formData.projectType}:\n\n${formData.message || 'pengembangan sistem digital'}`
+      `Halo NARA Dev Studio, saya ${formData.name || 'calon klien'}${
+        formData.business ? ` dari ${formData.business}` : ''
+      }. Saya ingin berkonsultasi mengenai ${formData.projectType}:\n\n${
+        formData.message || 'Kebutuhan website / sistem bisnis.'
+      }`
     );
     return `https://wa.me/${studioConfig.contacts.whatsapp}?text=${text}`;
   };
 
-  // Generate direct Mailto link with pre-filled message
   const generateMailtoUrl = () => {
     const subject = encodeURIComponent(
-      `[Inquiry Proyek] ${formData.name || 'Klien'} - ${formData.projectType}`
+      `[Diskusi Proyek] ${formData.name || 'Klien'} - ${formData.projectType}`
     );
     const body = encodeURIComponent(
-      `Halo Tim NARA Dev,\n\nNama: ${formData.name}\nEmail: ${formData.email}\nBisnis: ${formData.business || '-'}\nJenis Kebutuhan: ${formData.projectType}\n\nPesan Kebutuhan:\n${formData.message}`
+      `Halo Tim NARA Dev,\n\nNama: ${formData.name}\nEmail: ${formData.email}\nBisnis: ${
+        formData.business || '-'
+      }\nJenis Kebutuhan: ${formData.projectType}\n\nPesan Kebutuhan:\n${formData.message}`
     );
     return `mailto:${studioConfig.contacts.email}?subject=${subject}&body=${body}`;
   };
@@ -71,263 +76,266 @@ export default function ContactCTA() {
   return (
     <section
       id="contact"
-      className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+      className="py-20 sm:py-28 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]"
       aria-label="Kontak dan Diskusi Proyek"
     >
-      <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 sm:p-12 lg:p-16 shadow-xs reveal">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Left Column: Heading & Contact Channels */}
-          <div className="lg:col-span-5 space-y-6">
-            <div className="text-xs font-bold tracking-wider text-[var(--accent)] uppercase">
-              DISKUSI PROYEK
-            </div>
-
-            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-              Punya masalah yang ingin didigitalisasi?
-            </h2>
-
-            <p className="text-base text-[var(--text-secondary)] leading-relaxed">
-              Tidak harus sudah tahu sistem apa yang Anda butuhkan. Ceritakan proses atau masalah bisnis Anda, dan mari cari solusi yang tepat bersama.
-            </p>
-
-            {/* Friction Reducer / Trust Badges */}
-            <div className="p-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] space-y-3">
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-                <div className="text-xs">
-                  <span className="font-bold text-[var(--text-primary)]">Konsultasi Awal 100% Gratis:</span>{' '}
-                  <span className="text-[var(--text-secondary)]">Diskusikan kebutuhan tanpa komitmen atau biaya tersembunyi.</span>
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-[var(--accent)] mt-0.5 shrink-0" />
-                <div className="text-xs">
-                  <span className="font-bold text-[var(--text-primary)]">Menyesuaikan Anggaran:</span>{' '}
-                  <span className="text-[var(--text-secondary)]">Punya budget tertentu? Kami bantu rancang prioritas fitur esensial agar tetap tepat sasaran.</span>
-                </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" />
-                <div className="text-xs">
-                  <span className="font-bold text-[var(--text-primary)]">Estimasi Transparan:</span>{' '}
-                  <span className="text-[var(--text-secondary)]">Ruang lingkup kerja dan rincian waktu disepakati jelas sebelum pengerjaan dimulai.</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Direct Contact Options (Configurable from central studioConfig) */}
-            <div className="pt-6 border-t border-[var(--border-subtle)] space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                Saluran Komunikasi Langsung:
-              </div>
-
-              <div className="space-y-2.5 text-sm">
-                <a
-                  href={`mailto:${studioConfig.contacts.email}`}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] hover:-translate-y-0.5 hover:shadow-xs text-[var(--text-primary)] transition-all"
-                >
-                  <Mail className="w-4 h-4 text-[var(--accent)] shrink-0" />
-                  <div className="truncate">
-                    <div className="text-[11px] text-[var(--text-muted)]">Email Studio</div>
-                    <span className="font-mono text-xs">{studioConfig.contacts.email}</span>
-                  </div>
-                </a>
-
-                <a
-                  href={generateWhatsAppUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] hover:-translate-y-0.5 hover:shadow-xs text-[var(--text-primary)] transition-all"
-                >
-                  <MessageSquare className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <div className="truncate">
-                    <div className="text-[11px] text-[var(--text-muted)]">WhatsApp Direct</div>
-                    <span className="font-mono text-xs">{studioConfig.contacts.whatsappDisplay || studioConfig.contacts.whatsapp}</span>
-                  </div>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Inquiry Form with Validation & Feedback */}
-          <div className="lg:col-span-7 bg-[var(--bg-surface-elevated)] p-6 sm:p-8 rounded-2xl border border-[var(--border-subtle)]">
-            {submitted ? (
-              <div className="py-8 text-center space-y-4 animate-in fade-in duration-200">
-                <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <h3 className="text-xl font-bold text-[var(--text-primary)]">
-                  Pesan Anda Berhasil Diterima!
-                </h3>
-                <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-                  Terima kasih, <strong>{formData.name}</strong>. Detail proyek Anda telah diteruskan ke email kami di <span className="font-mono text-xs text-[var(--text-primary)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-subtle)]">{studioConfig.contacts.email}</span>. Kami akan merespon dalam 1x24 jam kerja.
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10 lg:p-14 reveal">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            {/* Left Column: Direct Consultation Context */}
+            <div className="lg:col-span-5 space-y-6">
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-[var(--accent)]">
+                  Mulai Diskusi
                 </p>
+                <h2 className="text-[clamp(1.75rem,3vw,2.4rem)] font-extrabold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.16]">
+                  Ceritakan kendala atau rencana digital usaha Anda.
+                </h2>
+                <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+                  Belum yakin harus mulai dari website profil atau sistem operasional? Obrolkan saja dulu, konsultasi awal gratis tanpa komitmen.
+                </p>
+              </div>
 
-                {/* Brief Summary Box */}
-                <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] max-w-md mx-auto text-left text-xs space-y-1.5">
-                  <div className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1">
-                    Ringkasan Project Brief:
-                  </div>
-                  <div><span className="text-[var(--text-muted)]">Kebutuhan:</span> <span className="font-medium text-[var(--text-primary)]">{formData.projectType}</span></div>
-                  {formData.business && (
-                    <div><span className="text-[var(--text-muted)]">Bisnis:</span> <span className="font-medium text-[var(--text-primary)]">{formData.business}</span></div>
-                  )}
-                  <div><span className="text-[var(--text-muted)]">Email Pengirim:</span> <span className="font-medium text-[var(--text-primary)]">{formData.email}</span></div>
+              <ul className="space-y-2.5 pt-4 border-t border-[var(--border-subtle)] text-sm text-[var(--text-secondary)]">
+                <li>
+                  <strong className="text-[var(--text-primary)]">Anggaran fleksibel:</strong> Prioritas fitur disusun menyesuaikan kebutuhan usaha Anda.
+                </li>
+                <li>
+                  <strong className="text-[var(--text-primary)]">Estimasi tertulis:</strong> Ruang lingkup kerja dan jadwal disepakati jelas sebelum mulai.
+                </li>
+              </ul>
+
+              <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+                <div className="text-xs font-bold text-[var(--text-muted)]">
+                  Hubungi langsung:
                 </div>
 
-                <div className="pt-2 flex flex-wrap justify-center gap-3">
+                <div className="space-y-2.5">
                   <a
                     href={generateWhatsAppUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-xs"
+                    className="min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--accent)] text-[var(--text-primary)] transition-colors"
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Lanjut Diskusi di WhatsApp</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <MessageSquare className="w-5 h-5 text-[var(--accent)] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs text-[var(--text-muted)]">WhatsApp Studio</div>
+                      <div className="text-sm font-semibold truncate">
+                        {studioConfig.contacts.whatsappDisplay}
+                      </div>
+                    </div>
                   </a>
-                  <a
-                    href={generateMailtoUrl()}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
-                    <span>Kirim Salinan via Gmail</span>
-                  </a>
-                </div>
 
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubmitted(false);
-                      setFormData({
-                        name: '',
-                        email: '',
-                        business: '',
-                        projectType: 'Business Website',
-                        message: '',
-                      });
-                    }}
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline transition-colors cursor-pointer"
+                  <a
+                    href={`mailto:${studioConfig.contacts.email}`}
+                    className="min-h-[52px] flex items-center gap-3.5 px-4 py-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] hover:border-[var(--accent)] text-[var(--text-primary)] transition-colors"
                   >
-                    Kirim Formulir Lain
-                  </button>
+                    <Mail className="w-5 h-5 text-[var(--accent)] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-xs text-[var(--text-muted)]">Email Studio</div>
+                      <div className="text-sm font-semibold truncate">
+                        {studioConfig.contacts.email}
+                      </div>
+                    </div>
+                  </a>
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <h3 className="text-lg font-bold text-[var(--text-primary)]">
-                  Formulir Konsultasi Proyek
-                </h3>
+            </div>
 
-                {errorMsg && (
-                  <div className="p-3 rounded-lg text-xs bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                    {errorMsg}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="name" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
-                      Nama Anda *
-                    </label>
-                    <input
-                      type="text"
-                      id="name"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="Nama Anda"
-                      className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] transition-all"
-                    />
+            {/* Right Column: Project Brief Form */}
+            <div className="lg:col-span-7 bg-[var(--bg-primary)] p-5 sm:p-8 rounded-xl border border-[var(--border-subtle)]">
+              {status === 'success' ? (
+                <div className="py-6 space-y-5 panel-enter" role="status" aria-live="polite">
+                  <div className="flex items-center gap-3 text-[var(--text-primary)]">
+                    <CheckCircle2 className="w-6 h-6 text-[var(--accent)] shrink-0" />
+                    <h3 className="text-xl font-bold">Pesan Anda Berhasil Terkirim</h3>
                   </div>
 
-                  <div>
-                    <label htmlFor="business" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
-                      Nama Bisnis / Organisasi
-                    </label>
-                    <input
-                      type="text"
-                      id="business"
-                      value={formData.business}
-                      onChange={(e) => setFormData({ ...formData, business: e.target.value })}
-                      placeholder="Contoh: CV Maju Lancar / Klinik Sehat"
-                      className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] transition-all"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="email" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
-                      Email *
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="nama@perusahaan.com"
-                      className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] transition-all"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="projectType" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
-                      Jenis Kebutuhan
-                    </label>
-                    <select
-                      id="projectType"
-                      value={formData.projectType}
-                      onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:border-[var(--accent)] transition-all"
-                    >
-                      <option value="Business Website">Business Website</option>
-                      <option value="Booking & Reservation System">Booking & Reservation System</option>
-                      <option value="Inventory & Management System">Inventory & Management System</option>
-                      <option value="Order Management">Order Management</option>
-                      <option value="Custom Business Dashboard">Custom Business Dashboard</option>
-                      <option value="Aplikasi Mobile">Aplikasi Mobile</option>
-                      <option value="Lainnya / Kebutuhan Kustom">Lainnya / Kebutuhan Kustom</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="message" className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5">
-                    Ceritakan masalah atau proses bisnis yang ingin Anda perbaiki... *
-                  </label>
-                  <textarea
-                    id="message"
-                    required
-                    rows={4}
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Ceritakan masalah atau proses bisnis yang ingin Anda perbaiki..."
-                    className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] transition-all"
-                  />
-                </div>
-
-                <div className="pt-2 space-y-2">
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="btn-interactive w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--text-primary)] text-[var(--bg-primary)] hover:opacity-95 shadow-sm group disabled:opacity-60 cursor-pointer"
-                  >
-                    <span>{isSubmitting ? 'Mengirim Formulir...' : 'Kirim Project Brief'}</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
-                  </button>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Belum yakin solusi apa yang dibutuhkan? Tidak masalah. Ceritakan saja masalahnya.
+                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                    Terima kasih, <strong className="text-[var(--text-primary)]">{formData.name}</strong>. Ringkasan kebutuhan proyek Anda sudah masuk ke inbox kami di{' '}
+                    <span className="font-semibold text-[var(--text-primary)]">{studioConfig.contacts.email}</span>. Kami merespons maksimal 1x24 jam kerja.
                   </p>
+
+                  <div className="p-4 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm space-y-1.5">
+                    <div>
+                      <span className="text-[var(--text-muted)]">Kebutuhan: </span>
+                      <span className="font-semibold text-[var(--text-primary)]">{formData.projectType}</span>
+                    </div>
+                    {formData.business && (
+                      <div>
+                        <span className="text-[var(--text-muted)]">Bisnis: </span>
+                        <span className="font-semibold text-[var(--text-primary)]">{formData.business}</span>
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-[var(--text-muted)]">Email: </span>
+                      <span className="font-semibold text-[var(--text-primary)]">{formData.email}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <a
+                      href={generateWhatsAppUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-interactive min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)]"
+                    >
+                      <MessageSquare className="w-4 h-4" />
+                      <span>Lanjut via WhatsApp</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatus('idle');
+                        setFormData({
+                          name: '',
+                          email: '',
+                          business: '',
+                          projectType: 'Business Website',
+                          message: '',
+                        });
+                      }}
+                      className="min-h-[44px] px-4 py-2.5 rounded-lg text-sm font-semibold border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer"
+                    >
+                      Kirim Pesan Lain
+                    </button>
+                  </div>
                 </div>
-              </form>
-            )}
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+                  <h3 className="text-lg font-bold text-[var(--text-primary)]">
+                    Formulir Ringkasan Kebutuhan
+                  </h3>
+
+                  {status === 'error' && errorMsg && (
+                    <div
+                      role="alert"
+                      className="p-4 rounded-lg text-sm bg-[var(--accent-subtle)] text-[var(--text-primary)] border border-[var(--accent)] space-y-2"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <AlertCircle className="w-5 h-5 text-[var(--accent)] shrink-0 mt-0.5" />
+                        <span>{errorMsg}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-3 pl-7 text-xs font-semibold">
+                        <a
+                          href={generateWhatsAppUrl()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--accent)] underline underline-offset-4"
+                        >
+                          Kirim lewat WhatsApp
+                        </a>
+                        <a
+                          href={generateMailtoUrl()}
+                          className="text-[var(--accent)] underline underline-offset-4"
+                        >
+                          Buka di Aplikasi Email
+                        </a>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="contact-name" className="block text-xs font-bold text-[var(--text-primary)] mb-1.5">
+                        Nama Anda *
+                      </label>
+                      <input
+                        type="text"
+                        id="contact-name"
+                        required
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        placeholder="Nama lengkap Anda"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="contact-business" className="block text-xs font-bold text-[var(--text-primary)] mb-1.5">
+                        Nama Usaha / Organisasi
+                      </label>
+                      <input
+                        type="text"
+                        id="contact-business"
+                        value={formData.business}
+                        onChange={(e) => setFormData({ ...formData, business: e.target.value })}
+                        placeholder="Nama usaha (opsional)"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label htmlFor="contact-email" className="block text-xs font-bold text-[var(--text-primary)] mb-1.5">
+                        Alamat Email *
+                      </label>
+                      <input
+                        type="email"
+                        id="contact-email"
+                        required
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        placeholder="email@domainanda.com"
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="contact-type" className="block text-xs font-bold text-[var(--text-primary)] mb-1.5">
+                        Jenis Kebutuhan
+                      </label>
+                      <select
+                        id="contact-type"
+                        value={formData.projectType}
+                        onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
+                        className="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)]"
+                      >
+                        <option value="Business Website">Website Profil Usaha & UMKM</option>
+                        <option value="Booking & Reservation System">Sistem Booking & Reservasi</option>
+                        <option value="Inventory & Management System">Sistem Inventaris & Manajemen</option>
+                        <option value="Order Management">Sistem Manajemen Pesanan</option>
+                        <option value="Custom Business Dashboard">Dashboard & ERP Internal</option>
+                        <option value="Aplikasi Mobile">Aplikasi Mobile</option>
+                        <option value="Lainnya / Kebutuhan Kustom">Lainnya / Kebutuhan Kustom</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-message" className="block text-xs font-bold text-[var(--text-primary)] mb-1.5">
+                      Gambaran Masalah atau Kebutuhan *
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      required
+                      rows={4}
+                      value={formData.message}
+                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      placeholder="Ceritakan proses usaha yang ingin dirapikan atau website yang ingin dibuat..."
+                      className="w-full px-3.5 py-2.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <button
+                      type="submit"
+                      disabled={status === 'submitting'}
+                      className="btn-interactive min-h-[48px] w-full sm:w-auto px-6 py-3 rounded-lg text-sm font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-60 cursor-pointer"
+                    >
+                      {status === 'submitting' ? 'Sedang Mengirim Pesan...' : 'Kirim Ringkasan Kebutuhan'}
+                    </button>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Konsultasi awal gratis dan tanpa kewajiban.
+                    </p>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         </div>
       </div>
     </section>
   );
 }
-

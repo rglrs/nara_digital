@@ -2,40 +2,48 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 @layer base {
   :root {
-    --bg-primary: #f8fafc;
+    --bg-primary: #faf8f4;
     --bg-surface: #ffffff;
-    --bg-surface-elevated: #f1f5f9;
-    --border-subtle: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #64748b;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-subtle: #eff6ff;
-    --accent-border: #bfdbfe;
+    --bg-surface-elevated: #f2efe9;
+    --border-subtle: #e3ddd3;
+    --border-strong: #c9c0b2;
+    --text-primary: #141921;
+    --text-secondary: #474f5c;
+    --text-muted: #5a6270;
+    --accent: #b53d12;
+    --accent-hover: #96300c;
+    --accent-contrast: #ffffff;
+    --accent-subtle: #fdf1ec;
+    --accent-border: #f2c9b8;
+    --scroll-progress: 0%;
   }
 
   .dark {
-    --bg-primary: #090d16;
-    --bg-surface: #0f172a;
-    --bg-surface-elevated: #1e293b;
-    --border-subtle: #1e293b;
-    --border-strong: #334155;
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --accent: #3b82f6;
-    --accent-hover: #60a5fa;
-    --accent-subtle: #172554;
-    --accent-border: #1d4ed8;
+    --bg-primary: #0e1116;
+    --bg-surface: #161b22;
+    --bg-surface-elevated: #1e242e;
+    --border-subtle: #272e3a;
+    --border-strong: #3b4454;
+    --text-primary: #f3f1ec;
+    --text-secondary: #b8bec9;
+    --text-muted: #9ca3b0;
+    --accent: #f07c4a;
+    --accent-hover: #f5966c;
+    --accent-contrast: #0e1116;
+    --accent-subtle: #2b1810;
+    --accent-border: #5e2e1a;
   }
 
   html {
     scroll-behavior: smooth;
     color-scheme: light;
+    scroll-padding-top: 5.5rem;
   }
 
   html.dark {
@@ -45,14 +53,13 @@
   body {
     background-color: var(--bg-primary);
     color: var(--text-primary);
-    font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Accessibility focus outline */
   *:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
@@ -75,20 +82,27 @@
   display: inline-block !important;
 }
 
-/* Glass & elevation tokens used deliberately as accents (R-10, R-12) */
-.studio-glass {
-  background: rgba(255, 255, 255, 0.85);
+/* Single purposeful glass surface for scrolled navbar (R-10 dose cap) */
+.studio-nav-glass {
+  background: rgba(250, 248, 244, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-.dark .studio-glass {
-  background: rgba(15, 23, 42, 0.85);
+.dark .studio-nav-glass {
+  background: rgba(14, 17, 22, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-/* Custom scrollbar for modern studio feel */
+/* Top reading progress indicator (Motion 3 choreography) */
+.scroll-progress-bar {
+  width: var(--scroll-progress);
+  background-color: var(--accent);
+  transition: width 80ms linear;
+}
+
+/* Scrollbar styling aligned with warm palette */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -107,44 +121,92 @@
   background: var(--text-muted);
 }
 
-/* Scroll Reveal Animations */
+/* Choreographed scroll reveals (Motion 3: purposeful entrance, zero infinite loops) */
 .reveal {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(22px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
 }
 
-.reveal.active {
-  opacity: 1;
-  transform: translateY(0);
+.reveal-slide {
+  opacity: 0;
+  transform: translateX(-18px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
-.reveal-delay-100 { transition-delay: 100ms; }
-.reveal-delay-200 { transition-delay: 200ms; }
-.reveal-delay-300 { transition-delay: 300ms; }
-.reveal-delay-400 { transition-delay: 400ms; }
+.reveal-scale {
+  opacity: 0;
+  transform: scale(0.97) translateY(14px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
 
-/* Micro-interaction Button Animations */
+.reveal.active,
+.reveal-slide.active,
+.reveal-scale.active {
+  opacity: 1;
+  transform: none;
+}
+
+.reveal-delay-100 { transition-delay: 80ms; }
+.reveal-delay-200 { transition-delay: 160ms; }
+.reveal-delay-300 { transition-delay: 240ms; }
+.reveal-delay-400 { transition-delay: 320ms; }
+
+/* Interactive panel transition for tabs/switchers */
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-enter {
+  animation: panelEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Interactive button choreography */
 .btn-interactive {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
   cursor: pointer;
 }
 
 .btn-interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.2);
 }
 
 .btn-interactive:active {
   transform: translateY(0) scale(0.98);
-  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal,
+  .reveal-slide,
+  .reveal-scale {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+  .panel-enter {
+    animation: none !important;
+  }
+  .btn-interactive:hover,
+  .btn-interactive:active {
+    transform: none !important;
   }
 }

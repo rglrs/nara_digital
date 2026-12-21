@@ -183,7 +183,7 @@ export const detailingFacilities: WorkshopFacility[] = [
   {
     title: 'Lampu Inspeksi Heksagon LED 360°',
     desc: 'Pencahayaan presisi tinggi dari segala sudut untuk memastikan tidak ada baret halus (swirl mark) yang terlewat.',
-    iconName: 'Sparkles'
+    iconName: 'ShieldCheck'
   },
   {
     title: 'Obat & Chemical Resmi Import Standar Dunia',
